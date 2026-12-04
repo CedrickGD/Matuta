@@ -232,8 +232,6 @@ data class VoicePanel(
     val chosen: VoiceEntry?,
     /** A voice was chosen but is gone (other engine, uninstalled): automatic reads instead. */
     val chosenMissing: Boolean,
-    /** Id of the natural voice chosen for the language ([NeuralVoiceIds]); null = an engine voice or automatic. */
-    val neuralChosen: String? = null,
     /** What "Automatisch" reads with right now, and its entry when it is one of the list. */
     val auto: VoicePick,
     val autoEntry: VoiceEntry?,
@@ -277,10 +275,8 @@ internal object VoiceCatalog {
     fun panel(voices: List<VoiceInfo>, language: String, settings: ListenSettings, preferredCountry: String?): VoicePanel {
         val entries = entries(voices, language, preferredCountry)
         val nearby = entries.filter { it.voice.country == preferredCountry }.ifEmpty { entries }
-        val stored = settings.voiceFor(language)
-        // A natural voice is chosen outside the engine's list (see [NeuralVoiceIds]).
-        val neural = NeuralVoiceIds.idOf(stored)
-        val chosenName = stored.takeIf { neural == null }
+        // A voice an earlier version stored on the phone was never one of the engine's: nothing is missing.
+        val chosenName = settings.voiceFor(language)?.takeUnless(RetiredVoices::isRetired)
         val chosen = chosenName?.let { name ->
             entries.firstOrNull { it.voice.name == name } ?: entries.firstOrNull { identity(it.voice.name) == identity(name) }
         }
@@ -293,7 +289,6 @@ internal object VoiceCatalog {
             elsewhere = entries - nearby.toSet(),
             chosen = chosen,
             chosenMissing = chosenName != null && chosen == null,
-            neuralChosen = neural,
             auto = auto,
             autoEntry = autoEntry,
             genders = entries.mapNotNull { it.gender }.toSet(),

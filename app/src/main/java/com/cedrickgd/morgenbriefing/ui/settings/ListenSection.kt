@@ -31,22 +31,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoMode
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -89,11 +85,6 @@ import com.cedrickgd.morgenbriefing.listen
 import com.cedrickgd.morgenbriefing.listen.ListenBars
 import com.cedrickgd.morgenbriefing.listen.ListenLanguages
 import com.cedrickgd.morgenbriefing.listen.ListenVoices
-import com.cedrickgd.morgenbriefing.listen.NeuralDownload
-import com.cedrickgd.morgenbriefing.listen.NeuralRuntime
-import com.cedrickgd.morgenbriefing.listen.NeuralStatus
-import com.cedrickgd.morgenbriefing.listen.NeuralVoice
-import com.cedrickgd.morgenbriefing.listen.NeuralVoiceCatalog
 import com.cedrickgd.morgenbriefing.listen.OnlineVoiceCatalog
 import com.cedrickgd.morgenbriefing.listen.PickerVoice
 import com.cedrickgd.morgenbriefing.listen.VoiceInfo
@@ -102,7 +93,6 @@ import com.cedrickgd.morgenbriefing.listen.VoiceMeans
 import com.cedrickgd.morgenbriefing.listen.VoicePicker
 import com.cedrickgd.morgenbriefing.listen.VoicePickerModel
 import com.cedrickgd.morgenbriefing.listen.VoiceRoute
-import com.cedrickgd.morgenbriefing.perf.DeviceTier
 import com.cedrickgd.morgenbriefing.ui.glass.GlassCard
 import com.cedrickgd.morgenbriefing.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
@@ -124,15 +114,12 @@ internal class ListenCardActions(
  * Settings section "Vorlesen", one card for everything about the voice:
  *
  * 1. One voice picker per reading language. Closed it is a single row naming the voice that reads;
- *    open it lists every kind together, each with a small tag (online, on the device, the phone's
- *    own), a sample button, and for voices to download their size, progress, failure and retry.
+ *    open it lists both kinds together, each with a small tag (online, the phone's own) and a
+ *    sample button.
  * 2. "Nur offline vorlesen": the one switch that keeps every text on the phone.
  * 3. Speed and pitch.
  * 4. The reading language (automatic or fixed).
  * 5. "Quellen & Lizenzen", closed until asked for.
- *
- * Showing the card loads no speech library: stored voices are listed from the catalog and the
- * files on disk; the library loads when one of them reads or plays its sample.
  */
 @Composable
 internal fun ListenCard(settings: AppSettings, actions: ListenCardActions, modifier: Modifier = Modifier) {
@@ -142,7 +129,6 @@ internal fun ListenCard(settings: AppSettings, actions: ListenCardActions, modif
     val container = remember(context) { context.container }
     val voices by controller.voices.collectAsStateWithLifecycle()
     val reading by controller.state.collectAsStateWithLifecycle()
-    val stored by container.neuralVoices.state.collectAsStateWithLifecycle()
     // Every time the card is on screen (and after installing voices): fresh engines and voices.
     LifecycleResumeEffect(controller) {
         controller.refreshVoices()
@@ -155,25 +141,14 @@ internal fun ListenCard(settings: AppSettings, actions: ListenCardActions, modif
             delay(CONNECTION_CHECK_MS)
         }
     }
-    val metered by produceState(initialValue = false, online) { value = online && !container.network.isUnmetered() }
-    val deviceVoices = remember(context) { NeuralRuntime.supported(context) }
-    val tier by container.performance.assessment.collectAsStateWithLifecycle()
 
     val strings = listenStrings()
     val listen = settings.listen
     val languages = remember(settings) { ListenLanguages.voiceLanguages(settings) }
-    val means = remember(online, stored.installed, deviceVoices, tier, voices.broken) {
-        VoiceMeans(
-            online = online,
-            installed = stored.installed,
-            deviceVoices = deviceVoices,
-            slowPhone = container.performance.hardwareTier == DeviceTier.LOW,
-            broken = voices.broken,
-        )
-    }
-    val models = remember(languages, listen, means, voices.voices, stored) {
+    val means = remember(online) { VoiceMeans(online = online) }
+    val models = remember(languages, listen, means, voices.voices) {
         languages.map { language ->
-            VoicePicker.build(language, listen, means, voices.voices, stored, ListenLanguages.preferredCountry(language, settings.edition))
+            VoicePicker.build(language, listen, means, voices.voices, ListenLanguages.preferredCountry(language, settings.edition))
         }
     }
 
@@ -185,14 +160,10 @@ internal fun ListenCard(settings: AppSettings, actions: ListenCardActions, modif
                 model = model,
                 listen = listen,
                 voices = voices,
-                metered = metered,
                 strings = strings,
                 onVoice = { key -> actions.onVoice(model.language, key) },
                 onPreference = { actions.onPreference(it, model.language) },
                 onPreview = { key -> controller.preview(model.language, key, listen.rate, listen.pitch) },
-                onDownload = controller::downloadNeural,
-                onCancel = controller::cancelNeural,
-                onDelete = controller::deleteNeural,
                 onEngine = actions.onEngine,
                 onRetryVoices = controller::refreshVoices,
                 onInstall = { controller.openVoiceInstaller(context, model.language) },
@@ -228,7 +199,7 @@ internal fun ListenCard(settings: AppSettings, actions: ListenCardActions, modif
         LanguageChoice(settings = settings, strings = strings, onLanguage = actions.onLanguage)
 
         SectionDivider()
-        Sources(languages = languages, deviceVoices = deviceVoices, offlineOnly = listen.offlineOnly, strings = strings)
+        Sources(languages = languages, offlineOnly = listen.offlineOnly, strings = strings)
     }
 }
 
@@ -241,7 +212,7 @@ private fun SectionDivider() {
 
 /**
  * The picker of one language: a row that names the voice reading now and opens the list below it.
- * The list is one radio group over all kinds; the phone's own voices sit behind a second toggle,
+ * The list is one radio group over both kinds; the phone's own voices sit behind a second toggle,
  * because there are many of them and they are the plainest.
  */
 @Composable
@@ -249,14 +220,10 @@ private fun VoicePickerBlock(
     model: VoicePickerModel,
     listen: ListenSettings,
     voices: ListenVoices,
-    metered: Boolean,
     strings: ListenStrings,
     onVoice: (String?) -> Unit,
     onPreference: (VoicePreference) -> Unit,
     onPreview: (String?) -> Unit,
-    onDownload: (NeuralVoice) -> Unit,
-    onCancel: (NeuralVoice) -> Unit,
-    onDelete: (NeuralVoice) -> Unit,
     onEngine: (String?) -> Unit,
     onRetryVoices: () -> Unit,
     onInstall: () -> Unit,
@@ -303,22 +270,15 @@ private fun VoicePickerBlock(
             if (selected == PickerVoice.Auto && model.genders.size > 1) {
                 PreferencePills(listen.voicePreference, strings, onPreference)
             }
-            model.voices.forEach { voice ->
-                when (voice) {
-                    is PickerVoice.Online -> OnlineRow(voice, model, voices, strings, onVoice, onPreview)
-                    is PickerVoice.Device -> DeviceRow(voice, selected == voice, voices, metered, strings, onVoice, onPreview, onDownload, onCancel, onDelete)
-                    else -> Unit
-                }
-            }
+            model.voices.forEach { voice -> OnlineRow(voice, model, voices, strings, onVoice, onPreview) }
             PhoneVoices(model, voices, strings, onVoice, onPreview, onEngine, onRetryVoices, onInstall)
         }
     }
 }
 
-/** "Tanja", "Thorsten" or "Stimme 2": the voice of [route] ([phone] = its entry when the phone's engine reads). */
+/** "Tanja" or "Stimme 2": the voice of [route] ([phone] = its entry when the phone's engine reads). */
 private fun routeName(route: VoiceRoute, phone: PickerVoice.Phone?, strings: ListenStrings): String = when (route) {
     is VoiceRoute.Online -> route.voice.name
-    is VoiceRoute.Device -> route.voice.name
     is VoiceRoute.Phone -> phone?.let { strings.voiceLabel(it.entry.number, gender = null, offline = it.entry.voice.offline).substringBefore(" · ") }
         ?: strings.kindName(VoiceKind.PHONE)
 }
@@ -326,8 +286,7 @@ private fun routeName(route: VoiceRoute, phone: PickerVoice.Phone?, strings: Lis
 /** "Tanja · weiblich" or "Stimme 1 · weiblich · offline". */
 private fun voiceTitle(voice: PickerVoice, strings: ListenStrings): String = when (voice) {
     PickerVoice.Auto -> strings.voiceAuto
-    is PickerVoice.Online -> strings.neuralVoiceTitle(voice.voice.name, voice.voice.gender)
-    is PickerVoice.Device -> strings.neuralVoiceTitle(voice.voice.name, voice.voice.gender)
+    is PickerVoice.Online -> strings.onlineVoiceTitle(voice.voice.name, voice.voice.gender)
     is PickerVoice.Phone -> strings.voiceLabel(voice.entry.number, voice.entry.gender, voice.entry.voice.offline)
 }
 
@@ -359,7 +318,7 @@ private fun OnlineRow(
 ) {
     val title = voiceTitle(voice, strings)
     // English has voices from the US and the UK: say which, where a language has several countries.
-    val countries = remember(model.voices) { model.voices.filterIsInstance<PickerVoice.Online>().map { it.voice.country }.distinct() }
+    val countries = remember(model.voices) { model.voices.map { it.voice.country }.distinct() }
     val country = if (countries.size > 1) ListenStrings.countryName(voice.voice.country, LocalAppLanguage.current) else null
     VoiceRow(
         title = title,
@@ -371,104 +330,6 @@ private fun OnlineRow(
         },
         trailing = { PreviewButton(voices.previewing == voice.key, strings.previewVoice(title), strings.previewPlaying) { onPreview(voice.key) } },
     )
-}
-
-/**
- * A voice stored on the phone or waiting to be: installed it is a choice like any other (with a
- * delete button unless it ships with the app); otherwise the row itself starts the download and
- * shows where it stands, why it failed, and a button to try again.
- */
-@Composable
-private fun DeviceRow(
-    voice: PickerVoice.Device,
-    selected: Boolean,
-    voices: ListenVoices,
-    metered: Boolean,
-    strings: ListenStrings,
-    onVoice: (String?) -> Unit,
-    onPreview: (String?) -> Unit,
-    onDownload: (NeuralVoice) -> Unit,
-    onCancel: (NeuralVoice) -> Unit,
-    onDelete: (NeuralVoice) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val title = voiceTitle(voice, strings)
-    val tag = strings.kindName(VoiceKind.DEVICE)
-    val megabytes = megabytes(voice.voice.bytes)
-    when (val status = voice.status) {
-        is NeuralStatus.Installed -> VoiceRow(
-            title = title,
-            selected = selected,
-            onSelect = { onVoice(voice.key) },
-            detail = {
-                TagLine(tag, if (status.bundled) strings.bundledVoice else null)
-                if (voice.voice.id in voices.broken) DetailText(strings.voiceDoesNotLoad, StatusPalette.attention())
-            },
-            trailing = {
-                PreviewButton(voices.previewing == voice.key, strings.previewVoice(title), strings.previewPlaying) { onPreview(voice.key) }
-                if (!status.bundled) {
-                    IconButton(onClick = { onDelete(voice.voice) }) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = strings.neuralDelete(voice.voice.name), tint = colors.onSurfaceVariant)
-                    }
-                }
-            },
-        )
-        is NeuralStatus.Downloading -> VoiceRow(
-            title = title,
-            selected = false,
-            onSelect = null,
-            detail = { DownloadProgress(status.download, strings) },
-            trailing = {
-                IconButton(onClick = { onCancel(voice.voice) }, enabled = !status.download.unpacking) {
-                    Icon(Icons.Rounded.Close, contentDescription = strings.neuralCancel(voice.voice.name), tint = colors.onSurfaceVariant)
-                }
-            },
-        )
-        is NeuralStatus.Available -> {
-            val failure = status.failure
-            val download = strings.downloadVoice(voice.voice.name, megabytes)
-            VoiceRow(
-                title = title,
-                selected = false,
-                onSelect = { onDownload(voice.voice) },
-                selectLabel = download,
-                detail = {
-                    TagLine(tag, strings.downloadSize(megabytes, metered))
-                    if (failure != null) DetailText(strings.downloadFailed(failure), StatusPalette.attention())
-                },
-                trailing = {
-                    if (failure != null) {
-                        RoundIconButton(Icons.Rounded.Refresh, "${commonStrings().retry}: $download") { onDownload(voice.voice) }
-                    } else {
-                        RoundIconButton(Icons.Rounded.Download, download) { onDownload(voice.voice) }
-                    }
-                },
-            )
-        }
-    }
-}
-
-/** "8 von 21 MB" with a bar, or "Wird entpackt …". */
-@Composable
-private fun DownloadProgress(download: NeuralDownload, strings: ListenStrings) {
-    val colors = MaterialTheme.colorScheme
-    val status = if (download.unpacking) strings.neuralUnpacking else strings.neuralProgress(megabytes(download.done), megabytes(download.total))
-    Column(
-        modifier = Modifier.semantics(mergeDescendants = true) { stateDescription = status },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (download.unpacking) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = colors.primary, trackColor = colors.primary.copy(alpha = 0.16f))
-        } else {
-            LinearProgressIndicator(
-                progress = { download.fraction },
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.primary,
-                trackColor = colors.primary.copy(alpha = 0.16f),
-            )
-        }
-        DetailText(status)
-    }
 }
 
 /**
@@ -592,39 +453,29 @@ private fun PhoneRow(
 
 // ---- Rows ----
 
-/**
- * One line of the picker: a radio mark, the voice's name, [detail] under it, [trailing] buttons.
- * [onSelect] null = the row cannot be tapped (a download in progress); [selectLabel] says what a
- * tap does when it is not "choose" (a voice that is downloaded first).
- */
+/** One line of the picker: a radio mark, the voice's name, [detail] under it, [trailing] buttons. */
 @Composable
 private fun VoiceRow(
     title: String,
     selected: Boolean,
-    onSelect: (() -> Unit)?,
+    onSelect: () -> Unit,
     detail: @Composable () -> Unit,
     trailing: @Composable RowScope.() -> Unit,
-    selectLabel: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptic = rememberToggleHaptics()
-    val tap = when {
-        onSelect == null -> Modifier
-        selectLabel != null -> Modifier.clickable(role = Role.Button, onClickLabel = selectLabel, onClick = onSelect)
-        else -> Modifier.selectable(
-            selected = selected,
-            role = Role.RadioButton,
-            onClick = {
-                if (!selected) haptic(true)
-                onSelect()
-            },
-        )
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .then(tap)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = {
+                    if (!selected) haptic(true)
+                    onSelect()
+                },
+            )
             .heightIn(min = 56.dp)
             .padding(start = 2.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -632,12 +483,7 @@ private fun VoiceRow(
         Icon(
             imageVector = if (selected) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
             contentDescription = null,
-            // A voice that is not on the phone yet cannot be chosen: its mark steps back.
-            tint = when {
-                selected -> colors.primary
-                selectLabel != null || onSelect == null -> colors.onSurfaceVariant.copy(alpha = 0.4f)
-                else -> colors.onSurfaceVariant
-            },
+            tint = if (selected) colors.primary else colors.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(12.dp))
@@ -695,22 +541,6 @@ private fun PreviewButton(previewing: Boolean, label: String, playingLabel: Stri
             } else {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = primary, modifier = Modifier.size(20.dp))
             }
-        }
-    }
-}
-
-/** A round tinted button in the size of the sample button (download, try again). */
-@Composable
-private fun RoundIconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
-    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .background(primary.copy(alpha = 0.12f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -858,9 +688,8 @@ private fun languageLabel(strings: ListenStrings, code: String): String {
 
 /** "Quellen & Lizenzen": where each kind of voice comes from, closed until asked for. */
 @Composable
-private fun Sources(languages: List<String>, deviceVoices: Boolean, offlineOnly: Boolean, strings: ListenStrings) {
+private fun Sources(languages: List<String>, offlineOnly: Boolean, strings: ListenStrings) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val stored = remember(languages, deviceVoices) { if (deviceVoices) languages.flatMap(NeuralVoiceCatalog::forLanguage) else emptyList() }
     val online = remember(languages) { languages.any { OnlineVoiceCatalog.forLanguage(it).isNotEmpty() } }
     DisclosureRow(open = open, onToggle = { open = !open }, openLabel = strings.showSources, closeLabel = strings.hideSources) {
         Text(strings.sourcesTitle, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -868,17 +697,10 @@ private fun Sources(languages: List<String>, deviceVoices: Boolean, offlineOnly:
     AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 4.dp)) {
             if (online && !offlineOnly) DetailText(strings.sourcesOnline)
-            if (stored.isNotEmpty()) {
-                DetailText(strings.sourcesDevice)
-                stored.forEach { voice -> DetailText(ListenStrings.details(voice.name, strings.neuralVoiceDetails(voice.dataset, voice.licence))) }
-            }
             DetailText(strings.sourcesPhone)
         }
     }
 }
-
-/** Bytes as whole megabytes (10^6, as file managers show them), at least 1. */
-private fun megabytes(bytes: Long): Int = ((bytes + 500_000) / 1_000_000).toInt().coerceAtLeast(if (bytes > 0) 1 else 0)
 
 /** A quiet hint on a lamina, with a small icon. */
 @Composable

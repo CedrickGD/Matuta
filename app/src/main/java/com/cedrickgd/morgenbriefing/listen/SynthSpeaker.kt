@@ -1,13 +1,11 @@
 package com.cedrickgd.morgenbriefing.listen
 
-import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.PlaybackParams
 import android.os.Build
 import android.os.Process
 import android.util.Log
-import java.io.File
 import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -15,15 +13,15 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
-/** Text → audio with one voice (on the phone or online). Used from one thread at a time ([NeuralSpeaker]'s generator). */
-internal interface NeuralSynth {
+/** Text → audio with one voice (an online one, [OnlineSynth]). Used from one thread at a time ([SynthSpeaker]'s generator). */
+internal interface SpeechSynth {
     val sampleRate: Int
 
     /** True when [generate] speaks at the asked pitch itself; else the speaker shifts the playback. */
     val appliesPitch: Boolean get() = false
 
     /** How [text] is cut into calls of [generate]: (start, end) in order, covering it without gaps. */
-    fun ranges(text: String): List<Pair<Int, Int>> = NeuralSentences.ranges(text)
+    fun ranges(text: String): List<Pair<Int, Int>> = SpeechSentences.ranges(text)
 
     /**
      * Generates [text] at [speed] (1 = the voice's own pace) and [pitch], handing samples to
@@ -37,75 +35,16 @@ internal interface NeuralSynth {
 }
 
 /** A voice the speaker can open: [key] tells two voices apart, [open] loads it (on the generator thread). */
-internal class SpeechSource(val key: String, val open: () -> NeuralSynth)
-
-/** Opens voices stored on the phone; one per process ([NeuralRuntime.engine]). */
-internal interface NeuralEngine {
-    /** Loads [voice] from [files]; throws when the model cannot be read. */
-    fun open(voice: NeuralVoice, files: NeuralVoiceFiles): NeuralSynth
-}
+internal class SpeechSource(val key: String, val open: () -> SpeechSynth)
 
 /**
- * The speech library behind the voices stored on the phone. [supported] only looks whether the
- * library was installed for this phone's processor and loads nothing, so the settings can list
- * the voices for free; [engine] loads it, on the first reading or sample with such a voice.
+ * Reads parts of a [ListenScript] with a voice that hands over audio samples (the online voices):
+ * one thread generates sentence by sentence (so the first words come after one sentence, not
+ * after a whole paragraph), another plays them through an [AudioTrack] while the next sentences
+ * are generated, up to [AHEAD_SECONDS] ahead. Callbacks come on these threads, tagged with the
+ * token of the [speak] call; [stop] silences at once.
  */
-internal object NeuralRuntime {
-    private const val LIBRARY = "libsherpa-onnx-jni.so"
-
-    @Volatile private var loaded: NeuralEngine? = null
-    @Volatile private var failed = false
-    @Volatile private var present: Boolean? = null
-
-    /** The library is there for the processor the app runs on (looked up once). No library is loaded. */
-    fun supported(context: Context): Boolean {
-        if (failed) return false
-        present?.let { return it }
-        val dir = context.applicationInfo.nativeLibraryDir
-        val found = try {
-            dir != null && File(dir, LIBRARY).isFile && abiOf(File(dir).name) == Build.SUPPORTED_ABIS.firstOrNull()
-        } catch (e: SecurityException) {
-            false
-        }
-        present = found
-        return found
-    }
-
-    /** The engine, loading the library on the first call (not on the main thread); null when it does not load. */
-    fun engine(context: Context): NeuralEngine? {
-        loaded?.let { return it }
-        if (!supported(context)) return null
-        return synchronized(this) {
-            loaded ?: try {
-                createNeuralEngine(context.applicationContext).also { loaded = it }
-            } catch (e: Throwable) {
-                Log.w("NeuralRuntime", "The speech library does not load", e)
-                failed = true
-                null
-            }
-        }
-    }
-
-    /**
-     * The ABI of an install folder ("arm64" → "arm64-v8a"). An app whose libraries are translated
-     * (ARM libraries on an x86 emulator) has another folder than the processor: no natural voices
-     * there, the translated library crashes.
-     */
-    internal fun abiOf(folder: String): String = when (folder) {
-        "arm64" -> "arm64-v8a"
-        "arm" -> "armeabi-v7a"
-        else -> folder
-    }
-}
-
-/**
- * Reads parts of a [ListenScript] with a voice that produces audio itself (stored on the phone or
- * online): one thread generates sentence by sentence (so the first words come after one
- * sentence, not after a whole paragraph), another plays them through an [AudioTrack] while the
- * next sentences are generated, up to [AHEAD_SECONDS] ahead. Callbacks come on these threads,
- * tagged with the token of the [speak] call; [stop] silences at once.
- */
-internal class NeuralSpeaker(private val listener: Listener) {
+internal class SynthSpeaker(private val listener: Listener) {
     interface Listener {
         /** Part [index] starts to sound. */
         fun onPartStart(token: Int, index: Int)
@@ -125,16 +64,16 @@ internal class NeuralSpeaker(private val listener: Listener) {
     }
 
     private val generator: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-        Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT); runnable.run() }, "neural-voice").apply { isDaemon = true }
+        Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT); runnable.run() }, "synth-voice").apply { isDaemon = true }
     }
     private val player: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
-        Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); runnable.run() }, "neural-audio").apply { isDaemon = true }
+        Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); runnable.run() }, "synth-audio").apply { isDaemon = true }
     }
 
     @Volatile private var current: Session? = null
 
     // Generator thread only.
-    private var synth: NeuralSynth? = null
+    private var synth: SpeechSynth? = null
     private var synthKey: String? = null
 
     // Player thread only (and [stop], which only pauses and flushes it).
@@ -226,7 +165,7 @@ internal class NeuralSpeaker(private val listener: Listener) {
         }
     }
 
-    private fun loadSynth(source: SpeechSource): NeuralSynth {
+    private fun loadSynth(source: SpeechSource): SpeechSynth {
         synth?.takeIf { synthKey == source.key }?.let { return it }
         synth?.release()
         synth = null
@@ -399,7 +338,7 @@ internal class NeuralSpeaker(private val listener: Listener) {
     }
 
     private companion object {
-        const val TAG = "NeuralSpeaker"
+        const val TAG = "SynthSpeaker"
         const val BYTES_PER_SAMPLE = 4
 
         /** How much audio is generated ahead of the playback. */
@@ -412,7 +351,7 @@ internal class NeuralSpeaker(private val listener: Listener) {
 }
 
 /** The sentences of a part, for generating one at a time. Pure. */
-internal object NeuralSentences {
+internal object SpeechSentences {
     /** (start, end) of each sentence of [text], in order, covering it from the first sentence to the end. */
     fun ranges(text: String): List<Pair<Int, Int>> {
         if (text.isBlank()) return emptyList()

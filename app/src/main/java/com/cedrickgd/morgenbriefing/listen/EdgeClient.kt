@@ -13,7 +13,7 @@ import java.util.Date
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** Why an online voice did not answer; the caller reads on with an offline voice. */
+/** Why an online voice did not answer; the caller reads on with the phone's own voice. */
 internal class OnlineVoiceException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /**

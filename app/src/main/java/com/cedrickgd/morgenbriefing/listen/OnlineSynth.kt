@@ -7,7 +7,7 @@ import android.util.Log
  * ([EdgeClient]), decoded while it arrives, so the first words sound after about a second.
  * Speed and pitch travel in the request; the audio comes back as asked.
  */
-internal class OnlineSynth(private val client: EdgeClient, private val voice: OnlineVoice) : NeuralSynth {
+internal class OnlineSynth(private val client: EdgeClient, private val voice: OnlineVoice) : SpeechSynth {
     override val sampleRate: Int = SAMPLE_RATE
 
     override val appliesPitch: Boolean = true

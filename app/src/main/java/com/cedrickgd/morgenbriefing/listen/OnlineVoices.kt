@@ -2,7 +2,7 @@ package com.cedrickgd.morgenbriefing.listen
 
 import java.util.Locale
 
-/** An online voice is stored in `ListenSettings.voices` as "online:<short name>", next to the other kinds. */
+/** An online voice is stored in `ListenSettings.voices` as "online:<short name>", next to the names of the phone's voices. */
 internal object OnlineVoiceIds {
     const val PREFIX = "online:"
 

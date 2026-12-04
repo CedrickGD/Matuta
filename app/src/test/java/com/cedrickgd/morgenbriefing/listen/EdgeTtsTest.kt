@@ -152,6 +152,17 @@ class EdgeTtsTest {
     // ---- Chunking ----
 
     @Test
+    fun `a part is cut into its sentences`() {
+        val text = "Erster Satz. Zweiter Satz! Dritter"
+        val ranges = SpeechSentences.ranges(text)
+        assertEquals(listOf(0, 13, 27), ranges.map { it.first })
+        assertEquals(text.length, ranges.last().second)
+        assertEquals("Zweiter Satz! ", text.substring(ranges[1].first, ranges[1].second))
+        assertTrue(SpeechSentences.ranges("  ").isEmpty())
+        assertEquals(listOf(0 to 5), SpeechSentences.ranges("Hallo"))
+    }
+
+    @Test
     fun `a part is requested sentence by sentence, the first one alone`() {
         val text = "Erster Satz. Zweiter Satz ist hier. Dritter Satz folgt. Und noch ein vierter."
         val ranges = EdgeChunks.ranges(text)

@@ -22,16 +22,6 @@ sealed interface PickerVoice {
         override val gender get() = voice.gender
     }
 
-    /** A voice stored on the phone, or one that can be downloaded ([status]). */
-    data class Device(val voice: NeuralVoice, val status: NeuralStatus) : PickerVoice {
-        override val key get() = NeuralVoiceIds.choice(voice.id)
-        override val kind get() = VoiceKind.DEVICE
-        override val gender get() = voice.gender
-
-        /** On the phone: it can be chosen and heard. */
-        val ready: Boolean get() = status is NeuralStatus.Installed
-    }
-
     /** A voice of the phone's text-to-speech engine. */
     data class Phone(val entry: VoiceEntry) : PickerVoice {
         override val key get() = entry.voice.name
@@ -43,15 +33,15 @@ sealed interface PickerVoice {
 /** Everything the voice picker shows for one language. */
 data class VoicePickerModel(
     val language: String,
-    /** Online voices (empty with "Nur offline"), then the ones stored on the phone or ready to download. */
-    val voices: List<PickerVoice>,
+    /** The online voices; empty with "Nur offline" and for a language that has none. */
+    val voices: List<PickerVoice.Online>,
     /** The phone's own voices of the edition's country, shown behind "Stimmen des Handys". */
     val phone: List<PickerVoice.Phone>,
     /** The phone's voices of other countries, behind one more toggle. */
     val phoneElsewhere: List<PickerVoice.Phone>,
     /** The choice that is marked: the stored one when it can read, else [PickerVoice.Auto]. */
     val selected: PickerVoice,
-    /** A voice was chosen that is gone (deleted, other engine): "Automatisch" reads until a new one is chosen. */
+    /** A voice was chosen that is gone (uninstalled, other engine): "Automatisch" reads until a new one is chosen. */
     val chosenMissing: Boolean,
     /** What reads the language right now (the first of [VoiceRoutes.plan]). */
     val reading: VoiceRoute,
@@ -68,31 +58,25 @@ data class VoicePickerModel(
     val phoneCount: Int get() = phone.size + phoneElsewhere.size
 
     /** No voice at all can read the language. */
-    val empty: Boolean get() = voices.none { it !is PickerVoice.Device || it.ready } && phoneCount == 0
+    val empty: Boolean get() = voices.isEmpty() && phoneCount == 0
 }
 
-/** Builds the picker of one language from the three kinds of voice. Pure. */
+/** Builds the picker of one language from the two kinds of voice. Pure. */
 internal object VoicePicker {
     fun build(
         language: String,
         settings: ListenSettings,
         means: VoiceMeans,
         phoneVoices: List<VoiceInfo>,
-        device: NeuralVoicesState,
         country: String?,
     ): VoicePickerModel {
         val online = if (settings.offlineOnly) emptyList() else OnlineVoiceCatalog.forLanguage(language).map(PickerVoice::Online)
-        val stored = if (means.deviceVoices) {
-            NeuralVoiceCatalog.forLanguage(language).map { PickerVoice.Device(it, device.statusOf(it)) }
-        } else {
-            emptyList()
-        }
         val panel = VoiceCatalog.panel(phoneVoices, language, settings, country)
         val nearby = panel.nearby.map(PickerVoice::Phone)
         val elsewhere = panel.elsewhere.map(PickerVoice::Phone)
 
         val key = settings.voiceFor(language)
-        val choosable = online + stored.filter { it.ready } + nearby + elsewhere
+        val choosable = online + nearby + elsewhere
         // The engine names a voice "…-local" or "…-network": both mean the same choice.
         val chosen = key?.let { wanted ->
             choosable.firstOrNull { it.key == wanted }
@@ -100,8 +84,8 @@ internal object VoicePicker {
         }
         // An online voice that "Nur offline" hides is not gone: it comes back with the switch.
         val hidden = settings.offlineOnly && OnlineVoiceCatalog.find(language, OnlineVoiceIds.nameOf(key)) != null
-        // A voice an earlier version offered and this one dropped (Kerstin, Thorsten medium): "Automatisch" takes over quietly.
-        val retired = NeuralVoiceIds.idOf(key)?.let { id -> NeuralVoiceCatalog.forLanguage(language).none { it.id == id } } == true
+        // A voice an earlier version stored on the phone: "Automatisch" takes over quietly.
+        val retired = RetiredVoices.isRetired(key)
         val plan = VoiceRoutes.plan(language, settings, means, country)
         val reading = plan.first
         fun phoneEntry(route: VoiceRoute): PickerVoice.Phone? = (route as? VoiceRoute.Phone)?.let {
@@ -111,7 +95,7 @@ internal object VoicePicker {
         val auto = VoiceRoutes.plan(language, settings.withVoice(language, null), means, country).first
         return VoicePickerModel(
             language = language,
-            voices = online + stored,
+            voices = online,
             phone = nearby,
             phoneElsewhere = elsewhere,
             selected = chosen ?: PickerVoice.Auto,

@@ -101,8 +101,9 @@ data class ListenSettings(
     /** Package of the text-to-speech engine ("com.samsung.SMT"); null = the phone's default engine. */
     val engine: String? = null,
     /**
-     * The chosen voice per language (ISO 639-1 → "online:<name>", "neural:<id>" or the name of a
-     * voice of the phone's engine); missing = automatic.
+     * The chosen voice per language (ISO 639-1 → "online:<name>" or the name of a voice of the
+     * phone's engine); missing = automatic. A "neural:<id>" left by versions 3.6.0 to 3.6.2 counts
+     * as missing too (`listen/RetiredVoices`).
      */
     val voices: Map<String, String> = emptyMap(),
     val voicePreference: VoicePreference = VoicePreference.ANY,
@@ -113,8 +114,8 @@ data class ListenSettings(
     /** Null = every article in its own language (automatic); else always this language (ISO 639-1). */
     val language: String? = null,
     /**
-     * "Nur offline vorlesen": no text leaves the phone. Off (the default), online voices read
-     * while there is a connection and the text they read goes to Microsoft.
+     * "Nur offline vorlesen": no text leaves the phone, its own voice reads. Off (the default),
+     * online voices read while there is a connection and the text they read goes to Microsoft.
      */
     val offlineOnly: Boolean = false,
 ) {

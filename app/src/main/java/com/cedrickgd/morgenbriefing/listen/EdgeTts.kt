@@ -368,7 +368,7 @@ internal object EdgeChunks {
      * sentence longer than [LIMIT] is cut at a space.
      */
     fun ranges(text: String): List<Pair<Int, Int>> {
-        val sentences = NeuralSentences.ranges(text).flatMap { (start, end) -> cut(text, start, end) }
+        val sentences = SpeechSentences.ranges(text).flatMap { (start, end) -> cut(text, start, end) }
         if (sentences.isEmpty()) return emptyList()
         val out = mutableListOf(sentences.first())
         var open: Pair<Int, Int>? = null

@@ -269,10 +269,10 @@ dem Entwurf, den der Besitzer gewählt hat):
   getöntes Band** unter der Leiste – keine Kartenstapel vor der ersten Meldung. „Weitere Artikel
   werden geprüft …“ schließt die Karte eines Themas als ruhige Zeile ab.
 * **Zuhören**: eine Stimme (in der Sprache der Nachrichten) liest Schlagzeile + Teaser vor: mit Netz
-  eine Online-Stimme, sonst die Stimme auf dem Gerät, sonst die des Handys. Ein schwebender
+  eine Online-Stimme, sonst die Stimme des Handys. Ein schwebender
   Glas-Mini-Player (über dem Seitenindikator) zeigt Titel, Tempo-Chip („1,25×“, Antippen wechselt
   1× → 1,25× → 1,5× → 2× → 0,75×, sofort hörbar), Pause/Weiter, Stopp; Antippen öffnet den Artikel.
-  Fällt die Online-Stimme aus, liest eine Offline-Stimme am selben Satz weiter, und die Statuszeile
+  Fällt die Online-Stimme aus, liest die Stimme des Handys am selben Satz weiter, und die Statuszeile
   sagt es leise („LIEST VOR · OFFLINE-STIMME“), ohne Knopf und ohne Dialog.
   Stimme, Sprache, Tempo und Tonhöhe stehen in Einstellungen → Vorlesen.
 * Unten „Mehr entdecken“ (Kategorien, denen du noch nicht folgst) und ein ruhiger Ausklang
@@ -441,30 +441,26 @@ Die Seiten:
 7. **Vorlesen**: **eine** Glaskarte (16 dp Innenabstand) für alles rund um die Stimme, von oben
    nach unten:
    * **Stimmwahl je Vorlesesprache.** Zugeklappt eine Zeile: „Stimme für Deutsch“, darunter eine
-     kleine Marke für die Art (Online · Auf dem Gerät · Handy) und wer gerade liest („Automatisch ·
-     Tanja“), rechts ein Chevron. Aufgeklappt **eine** Radio-Liste über alle Arten: „Automatisch“
+     kleine Marke für die Art (Online · Handy) und wer gerade liest („Automatisch · Tanja“),
+     rechts ein Chevron. Aufgeklappt **eine** Radio-Liste über beide Arten: „Automatisch“
      („Liest gerade mit Tanja“, darunter nur bei „Automatisch“ die Pills Egal · Weiblich ·
      Männlich), die Online-Stimmen („Tanja · weiblich“, Marke „Online“, bei Sprachen mit mehreren
-     Ländern das Land), die Stimmen auf dem Gerät (Marke „Auf dem Gerät“; „In der App enthalten“
-     oder die Größe „21 MB“, bei mobilen Daten „21 MB über mobile Daten“) und, hinter „Stimmen des
-     Handys (8)“, die der Sprachausgabe (Marke „Handy“, Qualität; dort auch die Sprachausgabe als
-     Pills, wenn es mehrere gibt, andere Regionen und „Weitere Stimmen installieren“). Jede Zeile
-     hat rechts den runden Probehören-Knopf (Equalizer, während die Probe läuft).
-   * **Download in der Zeile**: eine Stimme, die noch nicht da ist, hat statt Probehören einen
-     runden Laden-Knopf (die ganze Zeile lädt); beim Laden Balken, „8 von 21 MB“ und ✕ zum
-     Abbrechen, dann „Wird entpackt …“; danach Probehören und Papierkorb. Scheitert es, steht der
-     Grund in der Achtungsfarbe in der Zeile (keine Verbindung · GitHub liefert nicht · zu wenig
-     Speicher · Datei beschädigt) und der Knopf wird zu „Nochmal“.
+     Ländern das Land) und, hinter „Stimmen des Handys (8)“, die der Sprachausgabe (Marke „Handy“,
+     Qualität; dort auch die Sprachausgabe als Pills, wenn es mehrere gibt, andere Regionen und
+     „Weitere Stimmen installieren“). Jede Zeile hat rechts den runden Probehören-Knopf (Equalizer,
+     während die Probe läuft).
    * **„Nur offline vorlesen“** als Schalter mit einer Zeile, die sagt, was gilt: aus = Online-Stimmen
-     lesen, ihr Text geht an Microsoft; an = kein Text verlässt das Handy (die Online-Stimmen
-     verschwinden dann aus der Liste).
+     lesen, ihr Text geht an Microsoft, ohne Internet liest die Stimme des Handys; an = kein Text
+     verlässt das Handy, es liest mit seiner eigenen Stimme (die Online-Stimmen verschwinden dann
+     aus der Liste).
    * **Tempo** und **Tonhöhe**: Name links, Wert rechts („1,25×“, „Etwas höher“), darunter der
      ruhige Slider, Hörprobe beim Loslassen.
    * **Sprache** (Automatisch · feste Sprache) als Pills mit einer Zeile dazu.
-   * **„Quellen & Lizenzen“** zugeklappt am Ende: woher jede Art Stimme kommt, je Stimme auf dem
-     Gerät Aufnahmen und Lizenz, und dass die Online-Schnittstelle inoffiziell ist.
+   * **„Quellen & Lizenzen“** zugeklappt am Ende: woher jede Art Stimme kommt (Microsoft Edge
+     „Laut vorlesen“, die Sprachausgabe des Handys) und dass die Online-Schnittstelle inoffiziell
+     ist; mit „Nur offline“ steht dort nur die Sprachausgabe des Handys.
    Keine erklärenden Absätze, kein zweiter Block: Hinweise erscheinen nur, wenn etwas nicht stimmt
-   (gewählte Stimme fehlt, Stimme lädt auf diesem Handy nicht, Probehören ohne Netz).
+   (gewählte Stimme fehlt, Probehören ohne Netz).
 8. **Darstellung**: drei Vorschau-Kacheln (Mini-Handy mit Himmel + Glaskarte) für
    System/Hell/Dunkel; Akzentfarben als Farbperlen (48 dp Tippfläche) mit gleitendem Auswahlring,
    der Name der gewählten Farbe rechts neben dem Label; **Effekte** als Auswahl mit drei Pills mit

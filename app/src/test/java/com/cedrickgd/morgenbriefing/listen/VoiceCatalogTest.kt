@@ -179,14 +179,15 @@ class VoiceCatalogTest {
     }
 
     @Test
-    fun `a chosen natural voice is neither an engine voice nor missing`() {
-        val settings = ListenSettings().withVoice("de", NeuralVoiceIds.choice("de_DE-thorsten-medium"))
-        val panel = VoiceCatalog.panel(german, "de", settings, preferredCountry = "DE")
-        assertEquals("de_DE-thorsten-medium", panel.neuralChosen)
-        assertNull(panel.chosen)
-        assertFalse(panel.chosenMissing)
-        assertNull(VoiceCatalog.panel(german, "de", ListenSettings(), "DE").neuralChosen)
-        // The engine itself never gets the stored natural choice.
-        assertEquals(VoiceSource.BEST_OFFLINE, VoiceChoice.resolve(german, "de", null, settings.voicePreference, "DE").source)
+    fun `a voice an earlier version stored on the phone is neither an engine voice nor missing`() {
+        val automatic = VoiceCatalog.panel(german, "de", ListenSettings(), preferredCountry = "DE")
+        for (key in listOf("neural:de_DE-thorsten-high", "neural:de_DE-thorsten-medium", "neural:en_US-norman-medium", "neural:")) {
+            val panel = VoiceCatalog.panel(german, "de", ListenSettings().withVoice("de", key), preferredCountry = "DE")
+            assertNull(key, panel.chosen)
+            assertFalse(key, panel.chosenMissing)
+            // The engine reads with the voice it would pick for anyone who chose nothing.
+            assertEquals(key, automatic.auto, panel.auto)
+            assertEquals(key, VoiceSource.BEST_OFFLINE, panel.auto.source)
+        }
     }
 }

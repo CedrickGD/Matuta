@@ -357,7 +357,7 @@ internal fun statusLine(state: ListenState, strings: ListenStrings): String {
         state.preparing -> strings.statusPreparing
         state.paused -> strings.statusPaused
         state.onlineVoiceOnly -> "${strings.statusReading} · ${strings.statusOnlineVoice}"
-        // An online voice should read, an offline one does: said quietly, nothing to tap.
+        // An online voice should read, the phone's offline voice does: said quietly, nothing to tap.
         state.onlineMissed -> "${strings.statusReading} · ${strings.statusOfflineVoice}"
         else -> strings.statusReading
     }

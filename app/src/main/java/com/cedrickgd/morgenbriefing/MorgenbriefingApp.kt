@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.StrictMode
 import android.util.Log
 import com.cedrickgd.morgenbriefing.listen.ListenController
+import com.cedrickgd.morgenbriefing.listen.RetiredVoices
 import com.cedrickgd.morgenbriefing.notify.AlarmScheduler
 import com.cedrickgd.morgenbriefing.notify.Notifications
 import com.cedrickgd.morgenbriefing.update.UpdateNotifications
@@ -56,6 +57,8 @@ class MorgenbriefingApp : Application() {
         scheduleUpdateChecks()
         // Downloaded APKs are useless once their version is installed.
         appScope.launch(Dispatchers.IO) { updates.pruneAfterUpdate() }
+        // So are the voices that versions 3.6.0 to 3.6.2 kept on the phone: the folder goes, quietly.
+        appScope.launch(Dispatchers.IO) { RetiredVoices.deleteStore(filesDir) }
     }
 
     /** Twice-daily background release check ("update-check", kept if already scheduled). */

@@ -7,12 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The one voice picker of the settings: all kinds in one list, the right one marked, and MP3 framing for the online ones. */
+/** The one voice picker of the settings: both kinds in one list, the right one marked, and MP3 framing for the online ones. */
 class VoicePickerTest {
-    private val thorsten = "de_DE-thorsten-high"
-    private val linda = "en_US-ljspeech-medium"
-    private val norman = "en_US-norman-medium"
-
     private val phone = listOf(
         VoiceInfo("de-de-x-deb-local", "de", "DE", quality = 400),
         VoiceInfo("de-de-x-nfh-local", "de", "DE", quality = 400),
@@ -20,19 +16,18 @@ class VoicePickerTest {
         VoiceInfo("en-us-x-sfg-local", "en", "US", quality = 400),
     )
 
-    private fun means(online: Boolean = true, installed: Set<String> = setOf(thorsten), device: Boolean = true) =
-        VoiceMeans(online = online, installed = installed, deviceVoices = device)
+    private fun means(online: Boolean = true) = VoiceMeans(online = online)
 
-    private fun stored(installed: Set<String> = setOf(thorsten), downloads: Map<String, NeuralDownload> = emptyMap(), failed: Map<String, NeuralFailure> = emptyMap()) =
-        NeuralVoicesState(installed = installed, downloads = downloads, failed = failed, loaded = true)
-
-    private fun build(language: String = "de", settings: ListenSettings = ListenSettings(), means: VoiceMeans = means(), state: NeuralVoicesState = stored()) =
-        VoicePicker.build(language, settings, means, phone, state, if (language == "de") "DE" else "US")
+    private fun build(language: String = "de", settings: ListenSettings = ListenSettings(), means: VoiceMeans = means()) =
+        VoicePicker.build(language, settings, means, phone, if (language == "de") "DE" else "US")
 
     @Test
-    fun `one list holds online voices, then stored ones, and the phone's own apart`() {
+    fun `one list holds the online voices, and the phone's own apart`() {
         val model = build()
-        assertEquals(listOf(VoiceKind.ONLINE, VoiceKind.ONLINE, VoiceKind.ONLINE, VoiceKind.ONLINE, VoiceKind.DEVICE), model.voices.map { it.kind })
+        assertEquals(
+            listOf("de-DE-TanjaNeural", "de-DE-ChristophNeural", "de-AT-IngridNeural", "de-AT-JonasNeural"),
+            model.voices.map { it.voice.shortName },
+        )
         assertEquals(listOf("de-de-x-deb-local", "de-de-x-nfh-local"), model.phone.map { it.key })
         assertEquals(listOf("de-at-x-abc-local"), model.phoneElsewhere.map { it.key })
         assertEquals(3, model.phoneCount)
@@ -47,95 +42,88 @@ class VoicePickerTest {
     fun `the chosen voice of each kind is the marked one`() {
         val online = build(settings = ListenSettings().withVoice("de", "online:de-DE-ChristophNeural"))
         assertEquals("online:de-DE-ChristophNeural", online.selected.key)
-        val device = build(settings = ListenSettings().withVoice("de", "neural:$thorsten"))
-        assertEquals(VoiceKind.DEVICE, device.selected.kind)
-        assertEquals(VoiceKind.DEVICE, device.reading.kind)
-        // "Automatisch" would still read online: the row under it says so.
-        assertEquals(VoiceKind.ONLINE, device.auto.kind)
+        assertEquals(VoiceKind.ONLINE, online.reading.kind)
         // The engine's "-network" twin of a listed voice is the same choice.
         val phoneChoice = build(settings = ListenSettings().withVoice("de", "de-de-x-nfh-network"))
         assertEquals("de-de-x-nfh-local", phoneChoice.selected.key)
+        assertEquals(VoiceKind.PHONE, phoneChoice.reading.kind)
         assertEquals("de-de-x-nfh-local", phoneChoice.readingPhone?.key)
+        // "Automatisch" would still read online: the row under it says so.
+        assertEquals(VoiceKind.ONLINE, phoneChoice.auto.kind)
     }
 
     @Test
     fun `offline only hides the online voices and a chosen one waits behind automatic`() {
         val model = build(settings = ListenSettings(offlineOnly = true).withVoice("de", "online:de-DE-TanjaNeural"))
-        assertEquals(listOf(VoiceKind.DEVICE), model.voices.map { it.kind })
+        assertTrue(model.voices.isEmpty())
         assertEquals(PickerVoice.Auto, model.selected)
         // Hidden, not gone: no warning.
         assertFalse(model.chosenMissing)
-        assertEquals(VoiceKind.DEVICE, model.reading.kind)
+        assertEquals(VoiceRoute.Phone(null), model.reading)
         assertFalse(model.onlineMissed)
+        // The phone's own voices are still there to choose from.
+        assertEquals(3, model.phoneCount)
+        assertFalse(model.empty)
     }
 
     @Test
     fun `a chosen voice that is gone is said to be missing and automatic is marked`() {
-        val deleted = build(language = "en", settings = ListenSettings().withVoice("en", "neural:$norman"), state = stored(setOf(thorsten)))
-        assertEquals(PickerVoice.Auto, deleted.selected)
-        assertTrue(deleted.chosenMissing)
-        // A voice an earlier version offered falls back to automatic without a warning.
-        val retired = build(settings = ListenSettings().withVoice("de", "neural:de_DE-kerstin-low"))
-        assertEquals(PickerVoice.Auto, retired.selected)
-        assertFalse(retired.chosenMissing)
-        assertFalse(build(settings = ListenSettings().withVoice("de", "neural:de_DE-thorsten-medium")).chosenMissing)
-        assertTrue(build(settings = ListenSettings().withVoice("de", "de-de-x-gone-local")).chosenMissing)
+        val gone = build(settings = ListenSettings().withVoice("de", "de-de-x-gone-local"))
+        assertEquals(PickerVoice.Auto, gone.selected)
+        assertTrue(gone.chosenMissing)
+        val dropped = build(settings = ListenSettings().withVoice("de", "online:de-DE-KatjaNeural"))
+        assertEquals(PickerVoice.Auto, dropped.selected)
+        assertTrue(dropped.chosenMissing)
+    }
+
+    @Test
+    fun `a voice versions 3_6_0 to 3_6_2 stored on the phone is automatic, without a warning`() {
+        val automatic = build()
+        val old = listOf(
+            "neural:de_DE-thorsten-high",
+            "neural:de_DE-thorsten-medium",
+            "neural:de_DE-kerstin-low",
+            "neural:en_US-ljspeech-medium",
+            "neural:",
+        )
+        for (key in old) {
+            val model = build(settings = ListenSettings().withVoice("de", key))
+            assertEquals(key, PickerVoice.Auto, model.selected)
+            assertFalse(key, model.chosenMissing)
+            assertEquals(key, automatic.reading, model.reading)
+            assertEquals(key, automatic.auto, model.auto)
+            assertEquals(key, automatic.voices, model.voices)
+            assertFalse(key, model.onlineMissed)
+            // Offline it is the phone's own voice, like for everyone else.
+            val offline = build(settings = ListenSettings().withVoice("de", key), means = means(online = false))
+            assertEquals(key, VoiceRoute.Phone(null), offline.reading)
+            assertEquals(key, "de-de-x-deb-local", offline.readingPhone?.key)
+            assertFalse(key, offline.chosenMissing)
+            val offlineOnly = build(settings = ListenSettings(offlineOnly = true).withVoice("de", key))
+            assertEquals(key, PickerVoice.Auto, offlineOnly.selected)
+            assertFalse(key, offlineOnly.chosenMissing)
+        }
     }
 
     @Test
     fun `without a connection the picker says who reads instead`() {
         val model = build(settings = ListenSettings().withVoice("de", "online:de-DE-TanjaNeural"), means = means(online = false))
-        // The choice stays marked; the stored voice reads until the connection is back.
+        // The choice stays marked; the phone's voice reads until the connection is back.
         assertEquals("online:de-DE-TanjaNeural", model.selected.key)
         assertTrue(model.onlineMissed)
-        assertEquals(VoiceRoute.Device(NeuralVoiceCatalog.byId(thorsten)!!), model.reading)
+        assertEquals(VoiceRoute.Phone(null), model.reading)
+        assertEquals("de-de-x-deb-local", model.readingPhone?.key)
     }
 
     @Test
-    fun `stored voices show where their download stands`() {
-        val coming = NeuralDownload(done = 8_000_000, total = 21_000_000)
-        val model = build(
-            language = "en",
-            means = means(installed = setOf(thorsten)),
-            state = stored(setOf(thorsten), downloads = mapOf(linda to coming), failed = mapOf(norman to NeuralFailure.NO_CONNECTION)),
-        )
-        val device = model.voices.filterIsInstance<PickerVoice.Device>().associateBy { it.voice.id }
-        assertEquals(NeuralStatus.Downloading(coming), device.getValue(linda).status)
-        assertEquals(NeuralStatus.Available(NeuralFailure.NO_CONNECTION), device.getValue(norman).status)
-        assertFalse(device.getValue(linda).ready)
-        // Neither can be chosen yet: only online voices and the phone's own have a gender to prefer.
-        assertEquals(VoiceKind.ONLINE, model.reading.kind)
-        val german = build().voices.filterIsInstance<PickerVoice.Device>().single()
-        assertEquals(NeuralStatus.Installed(bundled = true), german.status)
-        assertTrue(german.ready)
-    }
-
-    @Test
-    fun `a download in progress outranks an old failure, and installed outranks both`() {
-        val voice = NeuralVoiceCatalog.byId(linda)!!
-        val download = NeuralDownload(1, 2)
-        assertEquals(NeuralStatus.Available(), NeuralVoicesState().statusOf(voice))
-        assertEquals(NeuralStatus.Available(NeuralFailure.SERVER), NeuralVoicesState(failed = mapOf(linda to NeuralFailure.SERVER)).statusOf(voice))
-        assertEquals(
-            NeuralStatus.Downloading(download),
-            NeuralVoicesState(downloads = mapOf(linda to download), failed = mapOf(linda to NeuralFailure.SERVER)).statusOf(voice),
-        )
-        assertEquals(
-            NeuralStatus.Installed(bundled = false),
-            NeuralVoicesState(installed = setOf(linda), downloads = mapOf(linda to download)).statusOf(voice),
-        )
-        // The voice in the APK is installed whatever the disk says.
-        assertEquals(NeuralStatus.Installed(bundled = true), NeuralVoicesState().statusOf(NeuralVoiceCatalog.byId(thorsten)!!))
-        assertEquals(0.5f, download.fraction, 0.001f)
-    }
-
-    @Test
-    fun `a phone without the speech library lists no stored voices`() {
-        val model = build(means = means(device = false))
-        assertTrue(model.voices.none { it.kind == VoiceKind.DEVICE })
-        val alone = VoicePicker.build("fi", ListenSettings(), means(device = false), emptyList(), stored(), "FI")
+    fun `a language nobody can read has an empty picker`() {
+        val alone = VoicePicker.build("fi", ListenSettings(), means(), emptyList(), "FI")
         assertTrue(alone.empty)
+        assertTrue(alone.voices.isEmpty())
         assertNull(alone.readingPhone)
+        // A language with online voices only is not empty, and not with the phone's voices only either.
+        assertFalse(VoicePicker.build("de", ListenSettings(), means(), emptyList(), "DE").empty)
+        assertFalse(VoicePicker.build("de", ListenSettings(offlineOnly = true), means(), phone, "DE").empty)
     }
 
     // ---- MP3 framing (what the decoder is fed) ----
