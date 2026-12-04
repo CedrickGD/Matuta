@@ -7,6 +7,7 @@ import com.cedrickgd.morgenbriefing.data.model.NewsItem
 import com.cedrickgd.morgenbriefing.data.model.TopicNews
 import com.cedrickgd.morgenbriefing.data.model.Topics
 import com.cedrickgd.morgenbriefing.data.model.WeatherSnapshot
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.domain.NotificationText
 import com.cedrickgd.morgenbriefing.domain.WeatherInsights
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
@@ -19,13 +20,16 @@ private const val TAG = "MorningContent"
 /**
  * The headlines the notification shows: the newest story of each visible topic, in the user's
  * order, up to [count] — one story per topic, so the morning reads varied, not three takes on
- * the same event. Pure, unit-tested.
+ * the same event. A story with a muted word ([AppSettings.mutedWords]) is passed over for the
+ * topic's next one. Pure, unit-tested.
  */
-internal fun topHeadlines(news: Map<String, TopicNews>, settings: AppSettings, count: Int = 3): List<String> =
-    Topics.visible(settings)
-        .mapNotNull { topic -> news[topic.id]?.items?.firstOrNull()?.headline?.trim()?.takeIf { it.isNotEmpty() } }
+internal fun topHeadlines(news: Map<String, TopicNews>, settings: AppSettings, count: Int = 3): List<String> {
+    val muted = MutedWords.of(settings.mutedWords)
+    return Topics.visible(settings)
+        .mapNotNull { topic -> news[topic.id]?.items?.firstOrNull { !muted.hides(it) }?.headline?.trim()?.takeIf { it.isNotEmpty() } }
         .distinct()
         .take(count)
+}
 
 /** Candidates checked per topic for a verified headline (the newest, else the next ones). */
 internal const val HEADLINE_CANDIDATES = 3
@@ -34,24 +38,28 @@ internal const val HEADLINE_CANDIDATES = 3
  * "Nur vollständige Artikel": the articles to verify for the morning headlines – per visible
  * topic (in the user's order; the first [count] + 2 topics, so a topic without a complete
  * article can be skipped) its newest [perTopic] articles, newest first. Switched-off sources
- * are left out. Pure.
+ * and stories with a muted word are left out. Pure.
  */
 internal fun headlineCandidates(
     news: Map<String, TopicNews>,
     settings: AppSettings,
     count: Int = 3,
     perTopic: Int = HEADLINE_CANDIDATES,
-): List<List<NewsItem>> =
-    Topics.visible(settings)
+): List<List<NewsItem>> {
+    val muted = MutedWords.of(settings.mutedWords)
+    return Topics.visible(settings)
         .asSequence()
         .mapNotNull { topic ->
             news[topic.id]?.items.orEmpty()
-                .filter { it.feedSourceId !in settings.disabledFeeds && it.headline.isNotBlank() }
+                .asSequence()
+                .filter { it.feedSourceId !in settings.disabledFeeds && it.headline.isNotBlank() && !muted.hides(it) }
                 .take(perTopic)
+                .toList()
                 .takeIf { it.isNotEmpty() }
         }
         .take(count + 2)
         .toList()
+}
 
 /**
  * Verifies the morning [candidates] with [verify]: a topic whose newest article is not complete

@@ -124,6 +124,19 @@ interface SettingsStrings {
     val historyTitle: String
     fun historySummary(read: Int, hidden: Int): String
 
+    /** "Stummgeschaltete Wörter": the row under the archive's row, and the sheet with the list it opens. */
+    val mutedWordsTitle: String
+    fun mutedWordsSummary(count: Int): String
+    val mutedWordsIntro: String
+    val mutedWordsFieldLabel: String
+    val mutedWordsHint: String
+    fun mutedWordsCount(count: Int, max: Int): String
+    fun mutedWordsRemove(word: String): String
+    fun mutedWordsTooShort(min: Int): String
+    fun mutedWordsTooLong(max: Int): String
+    fun mutedWordsDuplicate(existing: String): String
+    fun mutedWordsFull(max: Int): String
+
     /** Under "Artikel vorladen" while [readableOnly] is on: it checks and loads ahead anyway. */
     val prefetchWhileReadableOnly: String
     val prefetch: String
@@ -311,6 +324,21 @@ interface SettingsStrings {
         override val historyTitle = "Gelesen & ausgeblendet"
         override fun historySummary(read: Int, hidden: Int) =
             if (read == 0 && hidden == 0) "Noch leer – hier findest du Gelesenes wieder" else "$read gelesen · $hidden ausgeblendet"
+        override val mutedWordsTitle = "Stummgeschaltete Wörter"
+        override fun mutedWordsSummary(count: Int) = when (count) {
+            0 -> "Keine festgelegt"
+            1 -> "1 Wort"
+            else -> "$count Wörter"
+        }
+        override val mutedWordsIntro = "Steht eines deiner Wörter in der Überschrift oder im Anriss einer Meldung, erscheint sie nicht mehr im Feed."
+        override val mutedWordsFieldLabel = "Wort oder Name"
+        override val mutedWordsHint = "Groß- und Kleinschreibung ist egal. Wörter mit 2 oder 3 Zeichen zählen nur als ganzes Wort."
+        override fun mutedWordsCount(count: Int, max: Int) = "$count von $max Wörtern"
+        override fun mutedWordsRemove(word: String) = "„$word“ entfernen"
+        override fun mutedWordsTooShort(min: Int) = "Zu kurz. Mindestens $min Buchstaben oder Ziffern."
+        override fun mutedWordsTooLong(max: Int) = "Zu lang. Höchstens $max Zeichen."
+        override fun mutedWordsDuplicate(existing: String) = "„$existing“ steht schon auf der Liste."
+        override fun mutedWordsFull(max: Int) = "Die Liste ist voll ($max Wörter). Entferne eines, um ein neues hinzuzufügen."
         override val prefetchWhileReadableOnly =
             "„Nur vollständige Artikel“ ist an: Die App prüft und lädt die Artikel ohnehin vorab. Diese Wahl gilt, wenn du das ausschaltest."
         override val prefetch = "Artikel vorladen"
@@ -523,6 +551,21 @@ interface SettingsStrings {
         override val historyTitle = "Read & hidden"
         override fun historySummary(read: Int, hidden: Int) =
             if (read == 0 && hidden == 0) "Empty for now – find what you read here again" else "$read read · $hidden hidden"
+        override val mutedWordsTitle = "Muted words"
+        override fun mutedWordsSummary(count: Int) = when (count) {
+            0 -> "None set"
+            1 -> "1 word"
+            else -> "$count words"
+        }
+        override val mutedWordsIntro = "A story with one of your words in its headline or teaser no longer shows in the feed."
+        override val mutedWordsFieldLabel = "Word or name"
+        override val mutedWordsHint = "Upper and lower case make no difference. Words of 2 or 3 characters only count as a whole word."
+        override fun mutedWordsCount(count: Int, max: Int) = "$count of $max words"
+        override fun mutedWordsRemove(word: String) = "Remove “$word”"
+        override fun mutedWordsTooShort(min: Int) = "Too short. Use at least $min letters or digits."
+        override fun mutedWordsTooLong(max: Int) = "Too long. $max characters at most."
+        override fun mutedWordsDuplicate(existing: String) = "“$existing” is already on the list."
+        override fun mutedWordsFull(max: Int) = "The list is full ($max words). Remove one to add another."
         override val prefetchWhileReadableOnly =
             "“Only complete articles” is on: the app checks and loads articles in advance anyway. This choice applies when you switch that off."
         override val prefetch = "Preload articles"
@@ -739,6 +782,21 @@ interface SettingsStrings {
             } else {
                 "$read ${if (read == 1) "lu" else "lus"} · $hidden ${if (hidden == 1) "masqué" else "masqués"}"
             }
+        override val mutedWordsTitle = "Mots masqués"
+        override fun mutedWordsSummary(count: Int) = when (count) {
+            0 -> "Aucun défini"
+            1 -> "1 mot"
+            else -> "$count mots"
+        }
+        override val mutedWordsIntro = "Un article dont le titre ou l'accroche contient l'un de tes mots n'apparaît plus dans ton fil."
+        override val mutedWordsFieldLabel = "Mot ou nom"
+        override val mutedWordsHint = "Majuscules et minuscules ne comptent pas. Un mot de 2 ou 3 caractères ne compte que comme mot entier."
+        override fun mutedWordsCount(count: Int, max: Int) = "$count ${if (count == 1) "mot" else "mots"} sur $max"
+        override fun mutedWordsRemove(word: String) = "Retirer « $word »"
+        override fun mutedWordsTooShort(min: Int) = "Trop court. Il faut au moins $min lettres ou chiffres."
+        override fun mutedWordsTooLong(max: Int) = "Trop long. $max caractères au maximum."
+        override fun mutedWordsDuplicate(existing: String) = "« $existing » est déjà dans la liste."
+        override fun mutedWordsFull(max: Int) = "La liste est pleine ($max mots). Retire un mot pour en ajouter un autre."
         override val prefetchWhileReadableOnly =
             "« Articles complets uniquement » est activé : l'appli vérifie et précharge déjà les articles. Ce choix s'applique si tu le désactives."
         override val prefetch = "Précharger les articles"
@@ -955,6 +1013,21 @@ interface SettingsStrings {
             } else {
                 "$read ${if (read == 1) "leído" else "leídos"} · $hidden ${if (hidden == 1) "oculto" else "ocultos"}"
             }
+        override val mutedWordsTitle = "Palabras silenciadas"
+        override fun mutedWordsSummary(count: Int) = when (count) {
+            0 -> "Ninguna definida"
+            1 -> "1 palabra"
+            else -> "$count palabras"
+        }
+        override val mutedWordsIntro = "Si el titular o el adelanto de una noticia contiene una de tus palabras, ya no aparece en el feed."
+        override val mutedWordsFieldLabel = "Palabra o nombre"
+        override val mutedWordsHint = "Mayúsculas y minúsculas no importan. Las palabras de 2 o 3 caracteres solo cuentan como palabra completa."
+        override fun mutedWordsCount(count: Int, max: Int) = "$count de $max palabras"
+        override fun mutedWordsRemove(word: String) = "Quitar «$word»"
+        override fun mutedWordsTooShort(min: Int) = "Demasiado corta. Usa al menos $min letras o cifras."
+        override fun mutedWordsTooLong(max: Int) = "Demasiado larga. Como máximo $max caracteres."
+        override fun mutedWordsDuplicate(existing: String) = "«$existing» ya está en la lista."
+        override fun mutedWordsFull(max: Int) = "La lista está llena ($max palabras). Quita una para añadir otra."
         override val prefetchWhileReadableOnly =
             "«Solo artículos completos» está activado: la app ya comprueba y carga los artículos por adelantado. Esta opción vale si lo desactivas."
         override val prefetch = "Precargar artículos"
@@ -1171,6 +1244,21 @@ interface SettingsStrings {
             } else {
                 "$read ${if (read == 1) "letto" else "letti"} · $hidden ${if (hidden == 1) "nascosto" else "nascosti"}"
             }
+        override val mutedWordsTitle = "Parole silenziate"
+        override fun mutedWordsSummary(count: Int) = when (count) {
+            0 -> "Nessuna impostata"
+            1 -> "1 parola"
+            else -> "$count parole"
+        }
+        override val mutedWordsIntro = "Se il titolo o l'anteprima di una notizia contiene una delle tue parole, non compare più nel feed."
+        override val mutedWordsFieldLabel = "Parola o nome"
+        override val mutedWordsHint = "Maiuscole e minuscole non contano. Le parole di 2 o 3 caratteri valgono solo come parola intera."
+        override fun mutedWordsCount(count: Int, max: Int) = "$count di $max parole"
+        override fun mutedWordsRemove(word: String) = "Rimuovi «$word»"
+        override fun mutedWordsTooShort(min: Int) = "Troppo corta. Servono almeno $min lettere o cifre."
+        override fun mutedWordsTooLong(max: Int) = "Troppo lunga. Al massimo $max caratteri."
+        override fun mutedWordsDuplicate(existing: String) = "«$existing» è già nella lista."
+        override fun mutedWordsFull(max: Int) = "La lista è piena ($max parole). Rimuovine una per aggiungerne un'altra."
         override val prefetchWhileReadableOnly =
             "«Solo articoli completi» è attivo: l'app verifica e carica già gli articoli in anticipo. Questa scelta vale se lo disattivi."
         override val prefetch = "Precarica gli articoli"

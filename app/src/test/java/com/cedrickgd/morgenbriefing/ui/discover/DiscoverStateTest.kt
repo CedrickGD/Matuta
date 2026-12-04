@@ -121,6 +121,23 @@ class DiscoverStateTest {
     }
 
     @Test
+    fun `a preview leaves out the stories with a muted word`() {
+        val items = arrayOf(
+            item("1", "sport"),
+            item("2", "sport").copy(headline = "Fußball: Bayern siegt in Paris"),
+            item("3", "sport").copy(summary = "Ein Abend im Zeichen des Frauenfußballs."),
+            item("4", "sport"),
+            item("5", "sport"),
+        )
+        val state = build(
+            s = settings.copy(mutedWords = listOf("Fußball")),
+            news = mapOf(news("sport", *items)),
+            selection = DiscoverSelection(categoryId = "sport"),
+        )
+        assertEquals(listOf("1", "4", "5"), state.detail!!.preview.items.map { it.id })
+    }
+
+    @Test
     fun `preview states tell waiting, empty and failed apart`() {
         val selection = DiscoverSelection(categoryId = "sport")
         // Never fetched: skeleton.

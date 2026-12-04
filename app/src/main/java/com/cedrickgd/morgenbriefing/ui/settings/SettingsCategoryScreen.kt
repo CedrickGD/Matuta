@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /** Dialogs and sheets of a category page; saveable so they survive rotation. */
-private enum class SettingsDialog { TIME, HOME_PLACE, DAY_PLACE, LOCAL_PLACE, NEWS_REGION, NEWS_LANGUAGE, ADD_FEED, NEW_TOPIC, EDIT_TOPIC, DELETE_TOPIC, REGION }
+private enum class SettingsDialog { TIME, HOME_PLACE, DAY_PLACE, LOCAL_PLACE, NEWS_REGION, NEWS_LANGUAGE, ADD_FEED, NEW_TOPIC, EDIT_TOPIC, DELETE_TOPIC, REGION, MUTED_WORDS }
 
 /**
  * The page of one settings category (docs/DESIGN.md §7 "Einstellungen"), pushed over the pager
@@ -267,6 +267,7 @@ internal fun SettingsCategoryScreen(
         onHideRead = viewModel::setHideRead,
         onHideLong = viewModel::setHideLong,
         onOpenHistory = onOpenHistory,
+        onOpenMutedWords = { dialog = SettingsDialog.MUTED_WORDS },
     )
 
     val listenActions = ListenCardActions(
@@ -423,6 +424,13 @@ internal fun SettingsCategoryScreen(
                 },
             )
         }
+
+        SettingsDialog.MUTED_WORDS -> MutedWordsSheet(
+            words = current.mutedWords,
+            onAdd = viewModel::addMutedWord,
+            onRemove = viewModel::removeMutedWord,
+            onDismiss = { dialog = null },
+        )
 
         SettingsDialog.NEWS_REGION -> NewsRegionPickerSheet(
             current = current.edition,

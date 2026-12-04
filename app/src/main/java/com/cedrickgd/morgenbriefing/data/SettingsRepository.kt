@@ -22,6 +22,7 @@ import com.cedrickgd.morgenbriefing.data.model.ThemeMode
 import com.cedrickgd.morgenbriefing.data.model.Topic
 import com.cedrickgd.morgenbriefing.data.model.Topics
 import com.cedrickgd.morgenbriefing.data.model.WeatherCard
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.data.news.Regions
 import com.cedrickgd.morgenbriefing.data.news.Taxonomy
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
@@ -46,7 +47,7 @@ private val Context.settingsStore: DataStore<Preferences> by preferencesDataStor
 /**
  * Preferences DataStore named "settings". Nothing secret lives here any more (no tokens, no
  * API keys), so the store takes part in Android backups. Places, custom topics, custom feeds,
- * the followed topics and recent searches are stored as JSON strings.
+ * the followed topics, the muted words and recent searches are stored as JSON strings.
  *
  * Settings of older versions are migrated on read ([SettingsMigration]): the old topic order
  * and hidden topics become [AppSettings.followed], installs without a news edition read the
@@ -187,6 +188,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
             englishSources = this[Keys.ENGLISH_SOURCES] ?: defaults.englishSources,
             hideRead = this[Keys.HIDE_READ] ?: defaults.hideRead,
             hideLong = this[Keys.HIDE_LONG] ?: defaults.hideLong,
+            mutedWords = MutedWords.sanitize(decodeList(this[Keys.MUTED_WORDS], String.serializer())),
             prefetch = enumOrDefault(this[Keys.PREFETCH], defaults.prefetch),
             recentSearches = decodeList(this[Keys.RECENT_SEARCHES], String.serializer())
                 .map { it.trim() }
@@ -279,6 +281,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         this[Keys.ENGLISH_SOURCES] = s.englishSources
         this[Keys.HIDE_READ] = s.hideRead
         this[Keys.HIDE_LONG] = s.hideLong
+        this[Keys.MUTED_WORDS] = AppJson.encodeToString(ListSerializer(String.serializer()), MutedWords.sanitize(s.mutedWords))
         this[Keys.PREFETCH] = s.prefetch.name
         this[Keys.RECENT_SEARCHES] = AppJson.encodeToString(ListSerializer(String.serializer()), s.recentSearches.take(SettingsOps.MAX_RECENT_SEARCHES))
         this[Keys.EFFECTS] = s.effects.name
@@ -376,6 +379,9 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
 
         /** "Lange Artikel ausblenden"; missing (older installs) = on, like a new install. */
         val HIDE_LONG = booleanPreferencesKey("hide_long")
+
+        /** "Stummgeschaltete Wörter": a JSON list of the words as typed; missing (older installs) = none. */
+        val MUTED_WORDS = stringPreferencesKey("muted_words")
         val PREFETCH = stringPreferencesKey("prefetch")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
 

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DateRange
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -80,14 +82,17 @@ internal class FeedCardActions(
     val onHideLong: (Boolean) -> Unit,
     /** Opens "Gelesen & ausgeblendet". */
     val onOpenHistory: () -> Unit,
+    /** Opens the list of muted words ([MutedWordsSheet]). */
+    val onOpenMutedWords: () -> Unit,
 )
 
 /**
  * Settings section "Feed", one card of rows: in the feed – how many articles a topic shows in
  * "Für dich" (number and slider), how far back the feed reaches (value on the right, the options
- * open in place), pictures, hiding read stories and the way to the read and hidden ones
- * ([readCount], [hiddenCount]); while reading – the in-app reader, readable-only articles, long
- * articles and preloading. What a switch does opens from its info button.
+ * open in place), pictures, hiding read stories, the way to the read and hidden ones
+ * ([readCount], [hiddenCount]) and the muted words; while reading – the in-app reader,
+ * readable-only articles, long articles and preloading. What a switch does opens from its info
+ * button.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -166,10 +171,19 @@ internal fun FeedCard(settings: AppSettings, actions: FeedCardActions, modifier:
             onCheckedChange = actions.onHideRead,
             leading = { IconTile(Icons.Rounded.VisibilityOff, size = RowTileSize, tint = colors.tertiary) },
         )
-        HistoryRow(
+        ForwardRow(
+            icon = Icons.Rounded.History,
+            tint = colors.secondary,
             title = strings.historyTitle,
             summary = strings.historySummary(readCount, hiddenCount),
             onClick = actions.onOpenHistory,
+        )
+        ForwardRow(
+            icon = Icons.Rounded.Block,
+            tint = colors.primary,
+            title = strings.mutedWordsTitle,
+            summary = strings.mutedWordsSummary(settings.mutedWords.size),
+            onClick = actions.onOpenMutedWords,
         )
 
         RowDivider(Modifier.padding(top = 6.dp))
@@ -240,9 +254,12 @@ internal fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Overline(text, color = MaterialTheme.colorScheme.primary, modifier = modifier.padding(top = 10.dp, bottom = 4.dp))
 }
 
-/** The row to "Gelesen & ausgeblendet": an icon tile, the title, how many stories it holds and a chevron. */
+/**
+ * A row that leads on ("Gelesen & ausgeblendet", "Stummgeschaltete Wörter"): an icon tile, the
+ * title, how much is behind it and a chevron.
+ */
 @Composable
-private fun HistoryRow(title: String, summary: String, onClick: () -> Unit) {
+private fun ForwardRow(icon: ImageVector, tint: Color, title: String, summary: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -254,7 +271,7 @@ private fun HistoryRow(title: String, summary: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!crampedRows()) IconTile(Icons.Rounded.History, size = RowTileSize, tint = colors.secondary)
+        if (!crampedRows()) IconTile(icon, size = RowTileSize, tint = tint)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

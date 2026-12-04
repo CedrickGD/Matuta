@@ -21,6 +21,7 @@ import com.cedrickgd.morgenbriefing.data.model.Topic
 import com.cedrickgd.morgenbriefing.data.model.TopicNews
 import com.cedrickgd.morgenbriefing.data.model.Topics
 import com.cedrickgd.morgenbriefing.data.news.GoogleNews
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.ui.news.FeedArticle
 import com.cedrickgd.morgenbriefing.util.attempt
@@ -60,7 +61,7 @@ data class SearchUiState(
      */
     val articles: List<FeedArticle> = emptyList(),
     val recent: List<String> = emptyList(),
-    /** "Gerade wichtig": the edition's newest top stories. */
+    /** "Gerade wichtig": the edition's newest top stories, without the ones a muted word hides. */
     val trending: List<NewsItem> = emptyList(),
     val trendingLoading: Boolean = false,
     /** The own topic that follows the current query, when it is followed. */
@@ -120,11 +121,16 @@ internal fun buildSearchUi(
         FeedArticle(shown, topic)
     }
     val followedTopic = ownTopic?.id?.takeIf { it in Topics.followedIds(settings) }
+    // The muted words keep stories out of the suggestions; what the reader searches for shows in full.
+    val muted = MutedWords.of(settings.mutedWords)
     return SearchUiState(
         results = results,
         articles = articles,
         recent = settings.recentSearches,
-        trending = top?.items.orEmpty().asSequence().filter { it.feedSourceId !in settings.disabledFeeds }.take(TRENDING_SIZE).toList(),
+        trending = top?.items.orEmpty().asSequence()
+            .filter { it.feedSourceId !in settings.disabledFeeds && !muted.hides(it) }
+            .take(TRENDING_SIZE)
+            .toList(),
         trendingLoading = topLoading,
         followedTopicId = followedTopic,
         showImages = settings.showImages,

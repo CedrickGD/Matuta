@@ -137,6 +137,39 @@ class TrendingTermsTest {
     }
 
     @Test
+    fun `a term or a headline with a muted word is no suggestion`() {
+        val muted = MutedWords.of(listOf("Fußball", "FC"))
+        val trends = TrendingRepository.suggestionsOf(listOf("fussball heute", "fc bayern", "effect", "bali"), emptyList(), Random(1), muted)
+        assertTrue(trends.fromTrends)
+        assertEquals(listOf("effect", "bali"), trends.terms)
+        assertTrue(trends.examples.all { it in trends.terms })
+        // Every trend muted: the headlines stand in, without the muted ones.
+        val headlines = TrendingRepository.suggestionsOf(listOf("frauenfußball"), listOf("Fußball: Bayern siegt", "Haushalt: Einigung"), Random(1), muted)
+        assertFalse(headlines.fromTrends)
+        assertEquals(listOf("Haushalt"), headlines.terms)
+    }
+
+    @Test
+    fun `the suggestions follow the muted words`() = runBlocking {
+        val dir = Files.createTempDirectory("trending").toFile()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val muted = MutableStateFlow(MutedWords.NONE)
+            val repo = TrendingRepository({ feed() }, File(dir, "trending.json"), AppJson, MutableStateFlow(emptyList<String>()), scope, muted = muted)
+            repo.load("DE", "de")
+            assertEquals(listOf("champions league", "christian sewing", "mt melsungen"), repo.suggestions.first { it.fromTrends }.terms)
+            muted.value = MutedWords.of(listOf("Champions League"))
+            assertEquals(listOf("christian sewing", "mt melsungen"), repo.suggestions.first { "champions league" !in it.terms }.terms)
+            // Unmuted, the term is back.
+            muted.value = MutedWords.NONE
+            assertEquals("champions league", repo.suggestions.first { it.terms.size == 3 }.terms.first())
+        } finally {
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `the last trends of the country stay for a start without network`() = runBlocking {
         val dir = Files.createTempDirectory("trending").toFile()
         val file = File(dir, "trending.json")

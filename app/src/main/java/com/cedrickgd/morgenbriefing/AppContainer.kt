@@ -20,6 +20,7 @@ import com.cedrickgd.morgenbriefing.data.local.FavoritesStore
 import com.cedrickgd.morgenbriefing.data.local.ReadHistoryStore
 import com.cedrickgd.morgenbriefing.data.local.WeatherStore
 import com.cedrickgd.morgenbriefing.data.model.Topics
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.data.news.RssParser
 import com.cedrickgd.morgenbriefing.data.news.TrendingRepository
 import com.cedrickgd.morgenbriefing.data.remote.GoogleNewsDecoder
@@ -95,6 +96,7 @@ class AppContainer(context: Context) {
             (top.ifEmpty { state.topics.values.flatMap { it.items } }).map { it.headline }
         },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        muted = settings.settings.map { MutedWords.of(it.mutedWords) },
     )
 
     /** Pages read for checks and preloading are parsed on two low-priority threads with light effects. */

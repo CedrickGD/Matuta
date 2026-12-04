@@ -30,6 +30,7 @@ import com.cedrickgd.morgenbriefing.data.model.WeatherCard
 import com.cedrickgd.morgenbriefing.data.model.WeatherSnapshot
 import com.cedrickgd.morgenbriefing.perf.TierAssessment
 import com.cedrickgd.morgenbriefing.data.news.FeedCatalog
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.data.news.Regions
 import com.cedrickgd.morgenbriefing.data.news.TopicSources
 import com.cedrickgd.morgenbriefing.data.remote.FeedError
@@ -345,6 +346,11 @@ class SettingsViewModel(
     fun setHideRead(hide: Boolean) = edit { it.copy(hideRead = hide) }
 
     fun setHideLong(hide: Boolean) = edit { it.copy(hideLong = hide) }
+
+    /** "Stummgeschaltete Wörter": the rules are applied to the list as it is stored now ([MutedWords.add]), so two quick taps add a word once. */
+    fun addMutedWord(word: String) = edit { it.copy(mutedWords = MutedWords.add(it.mutedWords, word)) }
+
+    fun removeMutedWord(word: String) = edit { it.copy(mutedWords = MutedWords.remove(it.mutedWords, word)) }
 
     fun setPrefetch(mode: PrefetchMode) = edit { it.copy(prefetch = mode) }
 

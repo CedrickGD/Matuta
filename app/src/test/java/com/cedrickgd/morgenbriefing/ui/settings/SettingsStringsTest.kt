@@ -6,6 +6,7 @@ import com.cedrickgd.morgenbriefing.data.model.NewsAge
 import com.cedrickgd.morgenbriefing.data.model.PrefetchMode
 import com.cedrickgd.morgenbriefing.data.model.ThemeMode
 import com.cedrickgd.morgenbriefing.data.model.WeatherCard
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.i18n.OnboardingStrings
 import com.cedrickgd.morgenbriefing.i18n.RegionStrings
@@ -108,6 +109,44 @@ class SettingsStringsTest {
         assertTrue(de.readableOnlyOn.contains("Anriss"))
         assertTrue(SettingsStrings.of(AppLanguage.EN).readableOnlyOn.contains("mobile data"))
         assertTrue(SettingsStrings.of(AppLanguage.FR).readableOnlyOn.contains("tu ne vois"))
+    }
+
+    @Test
+    fun `the muted words are worded in every language, with their numbers and the reader's word`() {
+        val max = MutedWords.MAX_WORDS
+        for (lang in AppLanguage.entries) {
+            val s = SettingsStrings.of(lang)
+            val texts = listOf(
+                s.mutedWordsTitle, s.mutedWordsSummary(0), s.mutedWordsSummary(1), s.mutedWordsSummary(7), s.mutedWordsIntro,
+                s.mutedWordsFieldLabel, s.mutedWordsHint, s.mutedWordsCount(1, max), s.mutedWordsCount(7, max),
+                s.mutedWordsRemove("Heidi Klum"), s.mutedWordsTooShort(MutedWords.MIN_LENGTH), s.mutedWordsTooLong(MutedWords.MAX_LENGTH),
+                s.mutedWordsDuplicate("Heidi Klum"), s.mutedWordsFull(max),
+            )
+            texts.forEach { text ->
+                assertTrue("$lang: \"$text\"", text.isNotBlank())
+                assertEquals("$lang: \"$text\" has stray spaces", text.trim(), text)
+                assertTrue("$lang: \"$text\" has a dash", '—' !in text && '–' !in text)
+            }
+            assertEquals("$lang says each thing its own way", texts.size, texts.distinct().size)
+            // The numbers come from the rules, the word from the reader.
+            assertTrue(lang.name, "7" in s.mutedWordsSummary(7) && "7" in s.mutedWordsCount(7, max) && "$max" in s.mutedWordsCount(7, max))
+            assertTrue(lang.name, "${MutedWords.MIN_LENGTH}" in s.mutedWordsTooShort(MutedWords.MIN_LENGTH))
+            assertTrue(lang.name, "${MutedWords.MAX_LENGTH}" in s.mutedWordsTooLong(MutedWords.MAX_LENGTH))
+            assertTrue(lang.name, "$max" in s.mutedWordsFull(max))
+            assertTrue(lang.name, "Heidi Klum" in s.mutedWordsRemove("Heidi Klum") && "Heidi Klum" in s.mutedWordsDuplicate("Heidi Klum"))
+            // The hint names the lengths that only match as a whole word.
+            assertTrue(lang.name, "2" in s.mutedWordsHint && "${MutedWords.INSIDE_FROM - 1}" in s.mutedWordsHint)
+        }
+        val de = SettingsStrings.of(AppLanguage.DE)
+        assertEquals("Stummgeschaltete Wörter", de.mutedWordsTitle)
+        assertEquals(listOf("Keine festgelegt", "1 Wort", "12 Wörter"), listOf(0, 1, 12).map(de::mutedWordsSummary))
+        assertEquals("„Fußball“ entfernen", de.mutedWordsRemove("Fußball"))
+        assertEquals("3 von 50 Wörtern", de.mutedWordsCount(3, 50))
+        val en = SettingsStrings.of(AppLanguage.EN)
+        assertEquals(listOf("None set", "1 word", "12 words"), listOf(0, 1, 12).map(en::mutedWordsSummary))
+        assertEquals("“FC” is already on the list.", en.mutedWordsDuplicate("FC"))
+        assertEquals("1 mot sur 50", SettingsStrings.of(AppLanguage.FR).mutedWordsCount(1, 50))
+        assertTrue(SettingsStrings.of(AppLanguage.FR).mutedWordsIntro.contains("tes mots"))
     }
 
     @Test

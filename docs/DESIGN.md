@@ -426,7 +426,10 @@ Die Seiten:
    Anzahl vor dem Speichern), bei eigenen Themen Bearbeiten/Löschen.
 5. **Feed & Lesen**: eine Karte. „Im Feed“: Meldungen pro Thema (Zahl in Serif rechts, ruhiger
    Slider), Zeitraum als Auswahl, „Bilder anzeigen“, „Gelesene Artikel ausblenden“ (Standard aus)
-   und die Zeile „Gelesen & ausgeblendet“ (Zähler, Chevron). „Beim Lesen“: „Artikel in der App
+   und die Zeile „Gelesen & ausgeblendet“ (Zähler, Chevron), darunter die Zeile „Stummgeschaltete
+   Wörter“ (Anzahl, Chevron → Glas-Sheet: ein Satz zur Wirkung, Feld „Wort oder Name“ mit
+   „Hinzufügen“, warum ein Eintrag nicht geht, steht unter dem Feld; die Wörter als Zeilen mit
+   ✕, neueste oben). „Beim Lesen“: „Artikel in der App
    lesen“, „Nur vollständige Artikel“, „Lange Artikel ausblenden“ (Standard an: normal lange
    Nachrichten, keine Romane), „Artikel vorladen“ als Auswahl.
 6. **Sprache & Region**: drei getrennte Regler, keiner ändert einen anderen. App-Sprache als

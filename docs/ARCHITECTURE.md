@@ -190,6 +190,17 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
   vor dem Filtern gemerkt (wer wieder eingeblendet wird, steht an seinem Platz), und
   Weggelassenes zählt fürs Blättern mit (`heldBack`), damit eine Liste voller Gelesenem weiter
   nachlädt.
+* **Stummgeschaltete Wörter** (`AppSettings.mutedWords`, höchstens 50; `data/news/MutedWords`):
+  Wörter und Namen, wie der Leser sie getippt hat (2 bis 40 Zeichen, keines doppelt).
+  `MutedWords.of` faltet jedes Wort einmal (`SearchQuery.fold`: Groß- und Kleinschreibung, ß wie
+  ss, Akzente, Leerraum), `hides` vergleicht Überschrift und Anriss einer Meldung damit: ab 4
+  Zeichen auch im Wortinneren („Fußball“ trifft „Frauenfußball“), mit 2 oder 3 Zeichen nur als
+  ganzes Wort („FC“ trifft nicht „Effect“), mehrere Wörter als Folge. Der Filter greift in
+  `buildFeed` (`FeedPrefs.muted`, neben dem `ReadFilter`: der Platz bleibt gemerkt, Weggelassenes
+  zählt als `heldBack`), in den Vorschauen von „Themen entdecken“ (`buildDiscoverState`), bei den
+  vorgeschlagenen Meldungen und Suchbegriffen der Suche (`buildSearchUi`,
+  `TrendingRepository.suggestionsOf`) und bei den Schlagzeilen der Benachrichtigung
+  (`topHeadlines`, `headlineCandidates`). Getippte Suchen, Favoriten und das Archiv zeigen alles.
 * **Benachrichtigung**: `MorningWorker` holt Wetter und Feeds, je gefolgtem Thema die neueste
   Schlagzeile (mit „nur vollständige Artikel“ die neueste geprüfte), `WeatherInsights.notification`
   baut den Text in der App-Sprache.

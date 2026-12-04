@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -40,7 +41,8 @@ data class TrendSuggestions(
  * `<title>` is the search term in lower case, plus `ht:` fields the app does not need). Loaded on
  * every app start ([load]) and kept in `store/trending.json`, so a start without network still has
  * the last ones (for two days). Without trends the suggestions are the subjects of the top
- * stories ([headlines], [TrendingTerms.fromHeadlines]).
+ * stories ([headlines], [TrendingTerms.fromHeadlines]). The reader's muted words ([MutedWords])
+ * never come up as a suggestion.
  */
 class TrendingRepository(
     private val fetch: suspend (url: String) -> ParsedFeed,
@@ -51,12 +53,14 @@ class TrendingRepository(
     private val clock: () -> Instant = Instant::now,
     /** One seed per process: the search bar shows the same two examples until the next start. */
     private val seed: Long = System.nanoTime(),
+    /** The reader's muted words: a term or a headline with one of them is no suggestion. */
+    muted: Flow<MutedWords> = flowOf(MutedWords.NONE),
 ) {
     private val trends = MutableStateFlow<List<String>>(emptyList())
 
     /** The terms for the search screen and the two examples for the search bar. */
-    val suggestions: StateFlow<TrendSuggestions> = combine(trends, headlines.distinctUntilChanged()) { trend, titles ->
-        suggestionsOf(trend, titles, Random(seed))
+    val suggestions: StateFlow<TrendSuggestions> = combine(trends, headlines.distinctUntilChanged(), muted.distinctUntilChanged()) { trend, titles, words ->
+        suggestionsOf(trend, titles, Random(seed), words)
     }.stateIn(scope, SharingStarted.Eagerly, TrendSuggestions.NONE)
 
     /**
@@ -111,10 +115,15 @@ class TrendingRepository(
         /** Google Trends' daily RSS for [country] (ISO 3166-1, upper case). */
         fun urlFor(country: String): String = "https://trends.google.com/trending/rss?geo=${country.uppercase()}"
 
-        /** The suggestions: [trends] when there are any, else the subjects of [headlines]; two of them as examples. */
-        fun suggestionsOf(trends: List<String>, headlines: List<String>, random: Random): TrendSuggestions {
-            val fromTrends = trends.isNotEmpty()
-            val terms = if (fromTrends) trends else TrendingTerms.fromHeadlines(headlines)
+        /**
+         * The suggestions: [trends] when there are any, else the subjects of [headlines]; two of
+         * them as examples. A term or a headline with one of the [muted] words is left out; when
+         * that takes every trend, the headlines stand in.
+         */
+        fun suggestionsOf(trends: List<String>, headlines: List<String>, random: Random, muted: MutedWords = MutedWords.NONE): TrendSuggestions {
+            val shown = trends.filterNot { muted.hides(it) }
+            val fromTrends = shown.isNotEmpty()
+            val terms = if (fromTrends) shown else TrendingTerms.fromHeadlines(headlines.filterNot { muted.hides(it) })
             return TrendSuggestions(terms, fromTrends, TrendingTerms.examples(terms, random))
         }
     }

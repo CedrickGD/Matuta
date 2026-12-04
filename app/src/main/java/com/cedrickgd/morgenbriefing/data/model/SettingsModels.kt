@@ -241,6 +241,14 @@ data class AppSettings(
      * the lists.
      */
     val hideLong: Boolean = true,
+    /**
+     * "Stummgeschaltete Wörter": words and names as the reader typed them, oldest first. A story
+     * with one of them in its headline or teaser stays out of the feed, the discover lists, the
+     * search suggestions and the morning notification
+     * ([com.cedrickgd.morgenbriefing.data.news.MutedWords]); a search the reader types, the
+     * favourites and "Gelesen & ausgeblendet" show it all the same.
+     */
+    val mutedWords: List<String> = emptyList(),
     /** Load the articles on screen ahead of time. */
     val prefetch: PrefetchMode = PrefetchMode.WIFI_ONLY,
     /** Recent search queries, newest first (at most a handful). */

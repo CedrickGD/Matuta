@@ -88,4 +88,25 @@ class SearchUiTest {
         assertEquals(TRENDING_SIZE, ui.trending.size)
         assertTrue(ui.trendingLoading)
     }
+
+    @Test
+    fun `muted words leave the suggested stories, never the results of a typed search`() {
+        val muting = settings.copy(mutedWords = listOf("Fußball"))
+        val top = TopicNews(
+            Topics.TOP_ID,
+            "2026-12-04T08:00:00+01:00",
+            listOf(
+                item("t1", topic = Topics.TOP_ID),
+                item("t2", topic = Topics.TOP_ID).copy(headline = "Frauenfußball: Wolfsburg gewinnt"),
+                item("t3", topic = Topics.TOP_ID).copy(summary = "Der Fussball-Bund äußert sich."),
+                item("t4", topic = Topics.TOP_ID),
+            ),
+            listOf(SourceStatus("gn", "Google News", ok = true, count = 4)),
+        )
+        val found = results("Fußball", item("a").copy(headline = "Fußball: Die Ergebnisse vom Wochenende"), item("b"))
+        val ui = buildSearchUi(muting, AppLanguage.DE, found, emptyMap(), top, topLoading = false, statuses = emptyMap())
+        assertEquals(listOf("t1", "t4"), ui.trending.map { it.id })
+        // The reader asked for it: the search shows what it found.
+        assertEquals(listOf("a", "b"), ui.articles.map { it.item.id })
+    }
 }

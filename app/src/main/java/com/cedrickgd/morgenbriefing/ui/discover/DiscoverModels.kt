@@ -9,6 +9,7 @@ import com.cedrickgd.morgenbriefing.data.model.Place
 import com.cedrickgd.morgenbriefing.data.model.Topic
 import com.cedrickgd.morgenbriefing.data.model.TopicNews
 import com.cedrickgd.morgenbriefing.data.model.Topics
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.data.news.TopicSources
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
 import com.cedrickgd.morgenbriefing.ui.news.Verification
@@ -126,7 +127,7 @@ data class DiscoverSelection(
  *
  * With "nur vollständige Artikel" ([AppSettings.readableOnly], [verification]) a preview shows
  * verified headlines only ([verifiedList]) and names the candidates to check next
- * ([PreviewUi.toVerify]).
+ * ([PreviewUi.toVerify]). Stories with a muted word ([AppSettings.mutedWords]) are in no preview.
  *
  * @param loading topics being refreshed right now.
  * @param failed topics whose last refresh failed.
@@ -143,6 +144,7 @@ internal fun buildDiscoverState(
     verifyOffline: Boolean = false,
 ): DiscoverUiState {
     val verify = if (settings.readableOnly) verification else Verification.OFF
+    val muted = MutedWords.of(settings.mutedWords)
     val followedIds = Topics.followedIds(settings)
     val followed = followedIds.toSet()
 
@@ -154,7 +156,7 @@ internal fun buildDiscoverState(
     )
 
     fun preview(id: String): PreviewUi {
-        val candidates = news[id]?.items.orEmpty().filter { it.feedSourceId !in settings.disabledFeeds }
+        val candidates = news[id]?.items.orEmpty().filter { it.feedSourceId !in settings.disabledFeeds && !muted.hides(it) }
         val checked = verifiedList(candidates, PREVIEW_LIST_PREFIX + id, verify, NewsItem::id)
         val items = checked.shown.take(PREVIEW_SIZE)
         return PreviewUi(

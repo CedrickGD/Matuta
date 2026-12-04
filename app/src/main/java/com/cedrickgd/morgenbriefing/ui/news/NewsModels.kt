@@ -10,6 +10,7 @@ import com.cedrickgd.morgenbriefing.data.model.PrefetchMode
 import com.cedrickgd.morgenbriefing.data.model.Topic
 import com.cedrickgd.morgenbriefing.data.model.TopicNews
 import com.cedrickgd.morgenbriefing.data.model.Topics
+import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.data.news.Taxonomy
 import com.cedrickgd.morgenbriefing.data.news.TopicSources
 import com.cedrickgd.morgenbriefing.domain.Fmt
@@ -55,6 +56,8 @@ data class FeedPrefs(
     val hideRead: Boolean = false,
     /** "Lange Artikel ausblenden": live blogs and articles measured long leave the lists ([shortItems]). */
     val hideLong: Boolean = true,
+    /** "Stummgeschaltete Wörter": stories with one of them in the headline or teaser leave the lists ([MutedWords]). */
+    val muted: MutedWords = MutedWords.NONE,
     val prefetch: PrefetchMode = PrefetchMode.WIFI_ONLY,
     /** Language of the news edition (`de`), for the prefetcher's `Accept-Language`. */
     val editionLanguage: String = "",
@@ -79,6 +82,7 @@ data class FeedPrefs(
         readableOnly = settings.readableOnly,
         hideRead = settings.hideRead,
         hideLong = settings.hideLong,
+        muted = MutedWords.of(settings.mutedWords),
         prefetch = settings.prefetch,
         editionLanguage = settings.edition.language,
         suggestions = suggestionsFor(settings, lang),
@@ -133,8 +137,9 @@ data class SectionUi(
     /** Articles the topic has before verification (minus switched-off sources and walled sites). */
     val candidates: Int = all.size,
     /**
-     * Articles the list leaves out because the user hid them, or read them with "Gelesene Artikel
-     * ausblenden" ([ReadFilter]) – they still count for paging, so a list of read stories pages on.
+     * Articles the list leaves out because the user hid them, read them with "Gelesene Artikel
+     * ausblenden" ([ReadFilter]) or muted a word in them ([FeedPrefs.muted]) – they still count
+     * for paging, so a list of read or muted stories pages on.
      */
     val heldBack: Int = 0,
 ) {
@@ -178,7 +183,7 @@ data class NewsFeed(
     val more: List<FeedArticle> = emptyList(),
     /** The topics to ask for older articles when [timeline] ends ([nextToPage]); empty: nothing older can come. */
     val olderNext: List<String> = emptyList(),
-    /** [timeline] stories left out as hidden or read ([ReadFilter]); they still count for paging. */
+    /** [timeline] stories left out as hidden, read ([ReadFilter]) or muted; they still count for paging. */
     val timelineHeldBack: Int = 0,
 ) {
     val isEmpty: Boolean get() = latest.isEmpty()
@@ -223,6 +228,10 @@ data class NewsFeed(
  * - The reading history takes stories out of every list ([reads]): the ones hidden by hand, and
  *   – with [FeedPrefs.hideRead] – the ones read when the lists were last built anew.
  *
+ * - So do the muted words ([FeedPrefs.muted]): a story with one of them in its headline or teaser
+ *   is in no list. Like the history's stories it keeps its place in [order] and counts as held
+ *   back ([SectionUi.heldBack]), so a list whose newest stories are all muted pages on.
+ *
  * @param now reference for the age filter.
  * @param hides the readable-only snapshot of the last refresh.
  * @param verification the verdicts, and what each list showed since the last build.
@@ -266,9 +275,13 @@ internal fun buildFeed(
     adopted: Map<String, String>? = null,
 ): BuiltFeed {
     val reference = now.toInstant()
-    // The history's stories leave the lists after their order is taken (a story shown again keeps its place).
-    val filtering = !reads.hidden.isEmpty || (prefs.hideRead && !reads.read.isEmpty)
-    val keep: (NewsItem) -> Boolean = { reads.keeps(it, prefs.hideRead) }
+    // The history's stories and the muted ones leave the lists after their order is taken (a story shown again keeps its place).
+    val muted = prefs.muted
+    val filtering = !muted.isEmpty || !reads.hidden.isEmpty || (prefs.hideRead && !reads.read.isEmpty)
+    // A story sits in several topics and in the timeline: its text is compared with the muted words once per build.
+    val mutedIds = HashMap<String, Boolean>()
+    val isMuted: (NewsItem) -> Boolean = if (muted.isEmpty) { _ -> false } else { item -> mutedIds.getOrPut(item.id) { muted.hides(item) } }
+    val keep: (NewsItem) -> Boolean = { !isMuted(it) && reads.keeps(it, prefs.hideRead) }
     val floor = reference.minus(TIMELINE_FLOOR)
     val size = prefs.sectionSize.coerceAtLeast(1)
     val verify = if (prefs.readableOnly && verification.enabled) verification else Verification.OFF

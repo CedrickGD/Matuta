@@ -61,6 +61,24 @@ class MorningContentTest {
     }
 
     @Test
+    fun `a story with a muted word is no morning headline, the topic's next one stands in`() {
+        val settings = AppSettings(topicOrder = listOf("sport", "politik", "ki"), mutedWords = listOf("Fußball", "FC"))
+        val repo = mapOf(
+            "sport" to news("sport", "Fußball: Bayern siegt in Paris", "1. FC Köln holt einen Punkt", "Handball: Kiel verliert"),
+            "politik" to news("politik", "Politik eins"),
+            "ki" to news("ki", "Frauenfußball im Fernsehen"),
+            "welt" to news("welt", "Welt eins"),
+        )
+        assertEquals(listOf("Handball: Kiel verliert", "Politik eins", "Welt eins"), topHeadlines(repo, settings))
+        // "Nur vollständige Artikel": a muted story is not even checked.
+        val candidates = headlineCandidates(repo, settings.copy(readableOnly = true), count = 3)
+        assertEquals(listOf(listOf("sport-2"), listOf("politik-0"), listOf("welt-0")), candidates.map { list -> list.map { it.id } })
+        // The teaser counts as well.
+        val teaser = mapOf("sport" to news("sport", "Abend der Rekorde").let { it.copy(items = it.items.map { item -> item.copy(summary = "Der FC gewinnt hoch.") }) })
+        assertTrue(topHeadlines(teaser, settings).isEmpty())
+    }
+
+    @Test
     fun `notification text carries the headlines and survives without weather`() {
         val text = morningText(null, listOf("Eins", "Zwei", "Drei", "Vier"), AppLanguage.DE)
         assertEquals("Eins", text.text)
