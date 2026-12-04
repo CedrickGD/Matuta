@@ -302,6 +302,13 @@ sichtbar sind. Über dem Bild schweben sie allein; sobald der Text sie erreicht,
 eine **Glas-Kopfleiste** (Statusleiste + 64 dp, Haarlinie und weicher Schatten an der unteren
 Kante, **ohne Titel** – die Quelle ist nicht die Geschichte) – Text läuft nie unter der Uhr oder
 den Knöpfen durch.
+**Die Knöpfe gehen mit dem Text:** Beim Runterscrollen schieben sie sich mit dem Text nach oben
+unter die Statusleiste (um die 64 dp ihrer Reihe), jedes Hochscrollen holt sie sofort zurück, egal
+wo im Artikel. Endet das Scrollen auf halbem Weg, rasten sie zur näheren Seite ein. Das Glas der
+Leiste geht mit und bleibt als Streifen hinter der Statusleiste stehen, mit derselben Kante. Die
+Leiste bleibt ganz sichtbar: ganz oben im Artikel, solange er lädt oder nicht lesbar ist, mit
+offenem ⋮ oder offener „Darstellung“, mit TalkBack und wenn ein Knopf den Tastaturfokus hat. Mit
+„Animationen entfernen“ rastet sie ohne Bewegung ein.
 
 **„A“ → „Darstellung“** (Glas-Sheet; der Scrim bleibt leicht, jede Änderung wirkt sofort auf den
 offenen Artikel darüber): **Textgröße** als ruhiger Slider zwischen einem kleinen und einem großen

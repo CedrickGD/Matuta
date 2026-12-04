@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,14 +70,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,7 +91,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,6 +129,7 @@ import com.cedrickgd.morgenbriefing.ui.news.copyLink
 import com.cedrickgd.morgenbriefing.ui.news.rememberTopicColors
 import com.cedrickgd.morgenbriefing.util.rememberLinkActions
 import com.cedrickgd.morgenbriefing.util.statusBarTop
+import kotlin.math.roundToInt
 
 /** Distance of the reader's text (head, paragraphs, end note) from the screen's edge. */
 private val TextGutter = 16.dp
@@ -153,7 +160,9 @@ private val ControlsBarCorner = 24.dp
  * the whole article once opened) and ⋮ (share, copy the link, "Im Browser öffnen" – the way out
  * when a page cannot be read). Over the picture they float alone; once the text reaches them, a
  * frosted bar behind them takes the status bar and the controls' row, so the text never runs
- * under the clock or the buttons.
+ * under the clock or the buttons. Scrolling down the article takes the controls out of view with
+ * the text, any scroll back up brings them back ([rememberReaderBar]); the bar's glass stays
+ * behind the status bar meanwhile.
  */
 @Composable
 fun ArticleScreen(
@@ -165,6 +174,7 @@ fun ArticleScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     var appearanceOpen by rememberSaveable { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val links = rememberLinkActions()
     val listen = remember(context) { context.listen }
@@ -196,10 +206,17 @@ fun ArticleScreen(
         }
         val look = appearance
         val type = rememberReaderType(look?.reader ?: ReaderSettings(), content?.language?.ifBlank { null } ?: ItemEdition.languageOf(state.item))
+        val bar = rememberReaderBar(
+            listState = listState,
+            height = ControlsBarHeight,
+            noText = look == null || content == null,
+            overlayOpen = appearanceOpen || menuOpen,
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .nestedScroll(bar.scrollConnection)
                 // The article is what the floating glass (controls, mini player) blurs.
                 .glassContent(),
             contentPadding = PaddingValues(bottom = navBottom + 32.dp + playerLift),
@@ -245,6 +262,7 @@ fun ArticleScreen(
 
         ReaderControls(
             solid = textUnderControls,
+            bar = bar,
             back = { ReaderControl(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = common.back, onClick = onBack) },
         ) {
             AppearanceControl(contentDescription = reader.appearance, onClick = { appearanceOpen = true })
@@ -259,6 +277,8 @@ fun ArticleScreen(
                 },
             )
             ReaderOverflow(
+                open = menuOpen,
+                onOpenChange = { menuOpen = it },
                 onShare = { links.shareArticle(state.item) },
                 onCopyLink = { copyArticleLink(context, state.item, feed) },
                 onOpenExternal = openExternal,
@@ -283,23 +303,28 @@ fun ArticleScreen(
  * Browser öffnen" (also the way out when the page cannot be read), in the feed's menu style.
  */
 @Composable
-private fun ReaderOverflow(onShare: () -> Unit, onCopyLink: () -> Unit, onOpenExternal: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
+private fun ReaderOverflow(
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    onShare: () -> Unit,
+    onCopyLink: () -> Unit,
+    onOpenExternal: () -> Unit,
+) {
     val common = commonStrings()
     val colors = MaterialTheme.colorScheme
     Box {
-        ReaderControl(Icons.Rounded.MoreVert, contentDescription = feedStrings().moreOptions, onClick = { open = true })
+        ReaderControl(Icons.Rounded.MoreVert, contentDescription = feedStrings().moreOptions, onClick = { onOpenChange(true) })
         DropdownMenu(
             expanded = open,
-            onDismissRequest = { open = false },
+            onDismissRequest = { onOpenChange(false) },
             shape = RoundedCornerShape(20.dp),
             containerColor = colors.surfaceContainerHigh,
             tonalElevation = 0.dp,
             shadowElevation = 12.dp,
         ) {
-            OverflowEntry(common.share, Icons.Rounded.Share) { open = false; onShare() }
-            OverflowEntry(common.copyLink, Icons.Rounded.ContentCopy) { open = false; onCopyLink() }
-            OverflowEntry(common.openInBrowser, Icons.AutoMirrored.Rounded.OpenInNew) { open = false; onOpenExternal() }
+            OverflowEntry(common.share, Icons.Rounded.Share) { onOpenChange(false); onShare() }
+            OverflowEntry(common.copyLink, Icons.Rounded.ContentCopy) { onOpenChange(false); onCopyLink() }
+            OverflowEntry(common.openInBrowser, Icons.AutoMirrored.Rounded.OpenInNew) { onOpenChange(false); onOpenExternal() }
         }
     }
 }
@@ -331,16 +356,24 @@ private fun copyArticleLink(context: Context, item: NewsItem, strings: FeedStrin
  * glass: it blurs the text gliding beneath it (opaque without real blur) and takes every touch
  * inside it. The reader's page has the colour of the bar, so a hairline along its rounded lower
  * edge and a soft shadow set it off.
+ *
+ * Both follow [bar], by the height of the controls' row. The buttons leave upwards with the text
+ * and slip under the status bar instead of crossing the clock. The glass goes up with them until
+ * its lower edge is the status bar's, and stays there as the strip that keeps the text from
+ * running under the clock.
  */
 @Composable
 private fun BoxScope.ReaderControls(
     solid: Boolean,
+    bar: ReaderBarState,
     back: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val statusTop = statusBarTop()
     val barShape = RoundedCornerShape(bottomStart = ControlsBarCorner, bottomEnd = ControlsBarCorner)
     val hairline = MaterialTheme.colorScheme.outlineVariant
+    // Placed, not drawn, at this offset: the glass blurs what really lies beneath it, and touches follow.
+    val barOffset: Density.() -> IntOffset = { IntOffset(0, bar.travel.y.roundToInt()) }
     AnimatedVisibility(
         visible = solid,
         modifier = Modifier.align(Alignment.TopCenter),
@@ -349,6 +382,7 @@ private fun BoxScope.ReaderControls(
     ) {
         Box(
             Modifier
+                .offset(barOffset)
                 .fillMaxWidth()
                 .height(statusTop + ControlsBarHeight)
                 .shadow(12.dp, barShape, ambientColor = Color.Black.copy(alpha = 0.14f), spotColor = Color.Black.copy(alpha = 0.14f))
@@ -371,17 +405,26 @@ private fun BoxScope.ReaderControls(
                 .blockTouchesBehind(),
         )
     }
-    Row(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .fillMaxWidth()
-            .padding(top = statusTop + 8.dp, start = ControlsGutter, end = ControlsGutter),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // Cut off at the status bar's lower edge, for the eye and for touches: a button that has left is not there.
+    Box(
+        Modifier
+            .matchParentSize()
+            .padding(top = statusTop)
+            .clipToBounds(),
     ) {
-        back()
-        Spacer(Modifier.weight(1f))
-        actions()
+        Row(
+            modifier = Modifier
+                .offset(barOffset)
+                .onFocusChanged { bar.focused = it.hasFocus }
+                .fillMaxWidth()
+                .padding(top = 8.dp, start = ControlsGutter, end = ControlsGutter),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            back()
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
     }
 }
 
