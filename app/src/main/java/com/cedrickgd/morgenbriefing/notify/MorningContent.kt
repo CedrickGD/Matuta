@@ -31,6 +31,47 @@ internal fun topHeadlines(news: Map<String, TopicNews>, settings: AppSettings, c
         .take(count)
 }
 
+/**
+ * The stories "Briefing anhören" reads, chosen like the morning headlines ([topHeadlines]): the
+ * newest story of each visible topic in the user's order; while fewer than [count] are found,
+ * each topic's next one, round after round. Switched-off sources, stories with a muted word and
+ * what [keeps] turns down (hidden and read stories, articles not verified complete) are passed
+ * over for the topic's next one. No story twice, whether two topics carry it or two sources
+ * print the same headline. Pure, unit-tested.
+ */
+internal fun briefingStories(
+    news: Map<String, TopicNews>,
+    settings: AppSettings,
+    count: Int = 8,
+    keeps: (NewsItem) -> Boolean = { true },
+): List<NewsItem> {
+    if (count <= 0) return emptyList()
+    val muted = MutedWords.of(settings.mutedWords)
+    val perTopic = Topics.visible(settings).map { topic ->
+        news[topic.id]?.items.orEmpty()
+            .asSequence()
+            .filter { it.feedSourceId !in settings.disabledFeeds && it.headline.isNotBlank() && !muted.hides(it) && keeps(it) }
+            .distinctBy { it.id }
+            .take(count)
+            .toList()
+    }
+    val picked = ArrayList<NewsItem>(count)
+    val ids = HashSet<String>()
+    val headlines = HashSet<String>()
+    var round = 0
+    while (picked.size < count && perTopic.any { it.size > round }) {
+        for (items in perTopic) {
+            val item = items.getOrNull(round) ?: continue
+            if (item.id in ids || !headlines.add(item.headline.trim().lowercase())) continue
+            ids += item.id
+            picked += item
+            if (picked.size == count) break
+        }
+        round++
+    }
+    return picked
+}
+
 /** Candidates checked per topic for a verified headline (the newest, else the next ones). */
 internal const val HEADLINE_CANDIDATES = 3
 

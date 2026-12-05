@@ -13,4 +13,6 @@
     <string name="channel_sync_desc">A short notice while the briefing is loading</string>
     <string name="channel_updates_name">App updates</string>
     <string name="channel_updates_desc">Lets you know when a new version of Matuta is ready</string>
+    <string name="channel_listen_name">Read aloud</string>
+    <string name="channel_listen_desc">Controls while an article or the briefing is read to you</string>
 </resources>

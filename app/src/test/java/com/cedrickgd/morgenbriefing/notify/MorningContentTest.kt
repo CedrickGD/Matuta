@@ -114,4 +114,55 @@ class MorningContentTest {
         assertEquals("Briefing wird geladen…", NotifyStrings.of(AppLanguage.DE).syncTitle)
         assertEquals("Loading your briefing…", NotifyStrings.of(AppLanguage.EN).syncTitle)
     }
+
+    // ---- "Briefing anhören": the stories it reads ----
+
+    @Test
+    fun `the briefing's first round is the notification's choice, then each topic's next story`() {
+        val settings = AppSettings(topicOrder = listOf("sport", "politik", "ki"), hiddenTopics = setOf("politik"))
+        val repo = mapOf(
+            "ki" to news("ki", "KI eins", "KI zwei", "KI drei"),
+            "politik" to news("politik", "Politik eins"),
+            "sport" to news("sport", "Sport eins", "Sport zwei"),
+            "welt" to news("welt", "Welt eins"),
+        )
+        val stories = briefingStories(repo, settings).map { it.headline }
+        assertEquals("one per topic first, as in the notification", topHeadlines(repo, settings), stories.take(3))
+        assertEquals(listOf("Sport eins", "KI eins", "Welt eins", "Sport zwei", "KI zwei", "KI drei"), stories)
+        assertEquals(listOf("Sport eins", "KI eins"), briefingStories(repo, settings, count = 2).map { it.headline })
+        assertTrue(briefingStories(repo, settings, count = 0).isEmpty())
+        assertTrue(briefingStories(emptyMap(), settings).isEmpty())
+    }
+
+    @Test
+    fun `the briefing reads no story twice and none that is switched off, muted or turned down`() {
+        val settings = AppSettings(topicOrder = listOf("sport", "politik", "ki"), mutedWords = listOf("Doping"), disabledFeeds = setOf("off"))
+        val shared = NewsItem("same", "In beiden Themen", url = "https://x/same", source = "S", sourceId = "s", topicId = "sport")
+        val repo = mapOf(
+            "sport" to TopicNews(
+                topicId = "sport",
+                fetchedAt = "2026-10-29T06:00:00+01:00",
+                items = listOf(
+                    NewsItem("d", "Doping im Radsport", url = "https://x/d", source = "S", sourceId = "s", topicId = "sport"),
+                    NewsItem("o", "Aus abgeschalteter Quelle", url = "https://x/o", source = "Off", sourceId = "off", topicId = "sport"),
+                    NewsItem("b", "  ", url = "https://x/b", source = "S", sourceId = "s", topicId = "sport"),
+                    shared,
+                    NewsItem("s2", "Sport zwei", url = "https://x/s2", source = "S", sourceId = "s", topicId = "sport"),
+                ),
+            ),
+            "politik" to TopicNews(
+                topicId = "politik",
+                fetchedAt = "2026-10-29T06:00:00+01:00",
+                items = listOf(
+                    shared.copy(topicId = "politik"),
+                    NewsItem("p2", "sport ZWEI", url = "https://y/p2", source = "T", sourceId = "t", topicId = "politik"),
+                    NewsItem("p3", "Politik drei", url = "https://x/p3", source = "S", sourceId = "s", topicId = "politik"),
+                ),
+            ),
+        )
+        // "same" once (two topics carry it), "Sport zwei" once (two sources print the headline).
+        assertEquals(listOf("same", "s2", "p3"), briefingStories(repo, settings).map { it.id })
+        // What the caller turns down (hidden, read, not verified) is passed over for the topic's next one.
+        assertEquals(listOf("s2", "p3"), briefingStories(repo, settings) { it.id != "same" }.map { it.id })
+    }
 }

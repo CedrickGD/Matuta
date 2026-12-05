@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.HeadsetOff
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,7 +88,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cedrickgd.morgenbriefing.data.model.AccentId
 import com.cedrickgd.morgenbriefing.data.model.ThemeMode
+import com.cedrickgd.morgenbriefing.i18n.BriefingStrings
 import com.cedrickgd.morgenbriefing.i18n.ListenStrings
+import com.cedrickgd.morgenbriefing.i18n.briefingStrings
 import com.cedrickgd.morgenbriefing.i18n.listenStrings
 import com.cedrickgd.morgenbriefing.listen
 import com.cedrickgd.morgenbriefing.ui.components.rememberLoopPhase
@@ -123,6 +127,10 @@ fun ListenState.showsMiniPlayer(): Boolean = speaking || paused || issue != null
  *
  * Tapping the pill opens the article being read ([onOpenArticle] with its link);
  * taps never fall through to the content underneath.
+ *
+ * While the briefing plays ("Briefing anhören") the pill says which story it is at ("BRIEFING ·
+ * 3 VON 8") above that story's headline and has previous and next around pause; the badge makes
+ * room for them. A tap opens the story being read.
  */
 @Composable
 fun ListenMiniPlayer(modifier: Modifier = Modifier, onOpenArticle: ((url: String) -> Unit)? = null) {
@@ -137,6 +145,8 @@ fun ListenMiniPlayer(modifier: Modifier = Modifier, onOpenArticle: ((url: String
         onFix = { controller.installVoiceData(context) },
         modifier = modifier,
         onSpeed = controller::cycleRate,
+        onPrevious = controller::previous,
+        onNext = controller::next,
         onOpen = onOpenArticle?.let { open ->
             {
                 val current = controller.state.value
@@ -157,6 +167,8 @@ internal fun ListenMiniPlayerContent(
     modifier: Modifier = Modifier,
     onOpen: (() -> Unit)? = null,
     onSpeed: (() -> Unit)? = null,
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
 ) {
     val visible = state.showsMiniPlayer()
     // The controller resets its state when reading ends; keep showing the last visible one
@@ -175,7 +187,7 @@ internal fun ListenMiniPlayerContent(
             fadeOut(spring(stiffness = Spring.StiffnessMedium)) +
             scaleOut(spring(stiffness = Spring.StiffnessMedium), targetScale = 0.94f),
     ) {
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -183,6 +195,8 @@ internal fun ListenMiniPlayerContent(
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
         ) {
+            // The briefing's four buttons leave a phone no room for more; a tablet's pill has it.
+            val wide = maxWidth >= WidePlayer
             // Only a reading whose article is known can be opened (not the "no voice" hint).
             val open = onOpen?.takeIf { shown.issue == null && !shown.articleUrl.isNullOrBlank() }
             val title = shown.title.orEmpty()
@@ -218,7 +232,16 @@ internal fun ListenMiniPlayerContent(
                     if (issue != null) {
                         IssueContent(issue = issue, voice = shown.voiceLanguage, onFix = onFix, onClose = onClose)
                     } else {
-                        PlayerContent(state = shown, onToggle = onToggle, onClose = onClose, onFix = onFix, onSpeed = onSpeed)
+                        PlayerContent(
+                            state = shown,
+                            onToggle = onToggle,
+                            onClose = onClose,
+                            onFix = onFix,
+                            onSpeed = onSpeed,
+                            onPrevious = onPrevious,
+                            onNext = onNext,
+                            wide = wide,
+                        )
                     }
                 }
             }
@@ -229,17 +252,36 @@ internal fun ListenMiniPlayerContent(
 /** Plain holder: written during composition, never observed (the state itself drives recomposition). */
 private class LastVisible(var value: ListenState)
 
+/** From this width on the briefing's player also shows the speed chip and the offline voice button. */
+private val WidePlayer = 480.dp
+
 @Composable
-private fun RowScope.PlayerContent(state: ListenState, onToggle: () -> Unit, onClose: () -> Unit, onFix: () -> Unit, onSpeed: (() -> Unit)?) {
+private fun RowScope.PlayerContent(
+    state: ListenState,
+    onToggle: () -> Unit,
+    onClose: () -> Unit,
+    onFix: () -> Unit,
+    onSpeed: (() -> Unit)?,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    wide: Boolean,
+) {
     val strings = listenStrings()
+    val briefing = briefingStrings()
+    val position = state.briefing
     val reduceMotion = rememberReduceMotion()
     val progress = animateFloatAsState(
         targetValue = state.progress.coerceIn(0f, 1f),
         animationSpec = if (reduceMotion) tween(0) else spring(stiffness = Spring.StiffnessLow),
         label = "listenProgress",
     )
-    Badge(speaking = state.speaking && !state.preparing, preparing = state.preparing, reduceMotion = reduceMotion)
-    Spacer(Modifier.width(12.dp))
+    if (position == null) {
+        Badge(speaking = state.speaking && !state.preparing, preparing = state.preparing, reduceMotion = reduceMotion)
+        Spacer(Modifier.width(12.dp))
+    } else {
+        // No badge: its room goes to previous and next. The text keeps clear of the pill's round end.
+        Spacer(Modifier.width(10.dp))
+    }
     Column(
         modifier = Modifier
             .weight(1f)
@@ -250,7 +292,7 @@ private fun RowScope.PlayerContent(state: ListenState, onToggle: () -> Unit, onC
         val statusStyle = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp)
         val measurer = rememberTextMeasurer(cacheSize = 8)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val lines = statusLines(state, strings)
+            val lines = if (position != null) briefingStatusLines(state, position, strings, briefing) else statusLines(state, strings)
             val width = constraints.maxWidth
             val line = lines.firstOrNull { measurer.measure(it, statusStyle, maxLines = 1, softWrap = false).size.width <= width }
                 ?: lines.last()
@@ -271,6 +313,8 @@ private fun RowScope.PlayerContent(state: ListenState, onToggle: () -> Unit, onC
             modifier = if (marquee) {
                 Modifier
                     .marqueeFadeArea()
+                    // The fade sits at the column's edge, not at the end of a short title ("Wetter in Berlin").
+                    .fillMaxWidth()
                     .basicMarquee(
                         iterations = Int.MAX_VALUE,
                         initialDelayMillis = 1_500,
@@ -286,7 +330,7 @@ private fun RowScope.PlayerContent(state: ListenState, onToggle: () -> Unit, onC
         ProgressLine(progress = progress)
     }
     Spacer(Modifier.width(4.dp))
-    if (state.onlineVoiceOnly) {
+    if (state.onlineVoiceOnly && (position == null || wide)) {
         // Reading uses a network voice: offer the offline voice (works without internet).
         IconButton(onClick = onFix) {
             Icon(
@@ -296,8 +340,19 @@ private fun RowScope.PlayerContent(state: ListenState, onToggle: () -> Unit, onC
             )
         }
     }
-    if (onSpeed != null) SpeedChip(rate = state.rate, onClick = onSpeed)
+    if (onSpeed != null && (position == null || wide)) SpeedChip(rate = state.rate, onClick = onSpeed)
+    if (position != null) {
+        IconButton(onClick = onPrevious) {
+            Icon(imageVector = Icons.Rounded.SkipPrevious, contentDescription = briefing.previous)
+        }
+    }
     ToggleButton(paused = state.paused, onToggle = onToggle)
+    if (position != null) {
+        // The last story has nothing after it: the button stays in place, switched off.
+        IconButton(onClick = onNext, enabled = position.hasNext) {
+            Icon(imageVector = Icons.Rounded.SkipNext, contentDescription = briefing.next)
+        }
+    }
     IconButton(onClick = onClose) {
         Icon(
             imageVector = Icons.Rounded.Close,
@@ -349,6 +404,22 @@ internal fun statusLines(state: ListenState, strings: ListenStrings): List<Strin
     val status = statusLine(state.copy(estimatedSeconds = 0), strings)
     val rest = full.removePrefix(status).removePrefix(" · ")
     return listOf(full, rest, status).filter { it.isNotBlank() }.distinct()
+}
+
+/**
+ * The briefing's status line from long to short: "BRIEFING · 3 VON 8", then "3 VON 8" alone on a
+ * narrow player. While the opening and the weather are read there is no count; a pause or a
+ * voice still being prepared takes the place of the word "BRIEFING".
+ */
+internal fun briefingStatusLines(state: ListenState, position: BriefingPosition, listen: ListenStrings, strings: BriefingStrings): List<String> {
+    val status = when {
+        state.preparing -> listen.statusPreparing
+        state.paused -> listen.statusPaused
+        else -> strings.statusBriefing
+    }
+    if (position.story == 0) return listOf(status)
+    val count = strings.position(position.story, position.stories)
+    return listOf("$status · $count", count)
 }
 
 /** "LIEST VOR · NOCH ETWA 3 MIN." */
@@ -594,6 +665,20 @@ private fun ListenMiniPlayerPreview() {
                 onToggle = {},
                 onClose = {},
                 onFix = {},
+            )
+            ListenMiniPlayerContent(
+                state = ListenState(
+                    speaking = true,
+                    title = "Bahn kündigt neuen Fahrplan für den Winter an",
+                    articleKey = "bahn",
+                    articleUrl = "https://example.org/bahn",
+                    progress = 0.4f,
+                    briefing = BriefingPosition(index = 3, size = 9, intro = true),
+                ),
+                onToggle = {},
+                onClose = {},
+                onFix = {},
+                onSpeed = {},
             )
             ListenMiniPlayerContent(
                 state = ListenState(available = false, issue = ListenIssue.MISSING_VOICE),

@@ -23,14 +23,19 @@ import com.cedrickgd.morgenbriefing.ui.shell.AppLinks
 
 /**
  * Everything the app posts to the notification shade: the morning briefing on
- * [CHANNEL_MORNING] and the quiet "Briefing wird geladen…" notice on [CHANNEL_SYNC] that
- * WorkManager shows while expedited work runs as a foreground service (below API 31).
+ * [CHANNEL_MORNING], the quiet "Briefing wird geladen…" notice on [CHANNEL_SYNC] that
+ * WorkManager shows while expedited work runs as a foreground service (below API 31), and the
+ * channel [CHANNEL_LISTEN] of the read-aloud controls.
  */
 object Notifications {
     const val CHANNEL_MORNING = "morning"
     const val CHANNEL_SYNC = "sync"
+
+    /** The media notification while something is read aloud (ListenPlaybackService). */
+    const val CHANNEL_LISTEN = "listen"
     const val ID_MORNING = 530
     const val ID_SYNC = 531
+    const val ID_LISTEN = 532
 
     private const val TAG = "Notifications"
 
@@ -53,7 +58,15 @@ object Notifications {
             .setVibrationEnabled(false)
             .setSound(null, null)
             .build()
-        NotificationManagerCompat.from(context).createNotificationChannelsCompat(listOf(morning, sync))
+        // Low: the controls show without a sound each time the next story starts.
+        val listen = NotificationChannelCompat.Builder(CHANNEL_LISTEN, NotificationManagerCompat.IMPORTANCE_LOW)
+            .setName(context.getString(R.string.channel_listen_name))
+            .setDescription(context.getString(R.string.channel_listen_desc))
+            .setShowBadge(false)
+            .setVibrationEnabled(false)
+            .setSound(null, null)
+            .build()
+        NotificationManagerCompat.from(context).createNotificationChannelsCompat(listOf(morning, sync, listen))
     }
 
     /**

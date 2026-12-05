@@ -392,8 +392,8 @@ fun SearchScreen(
                             FeedEntry(
                                 article = article,
                                 now = now,
-                                listening = listenState.articleKey == key && listenState.speaking,
-                                paused = listenState.articleKey == key && listenState.paused,
+                                listening = listenState.isReading(key) && listenState.speaking,
+                                paused = listenState.isReading(key) && listenState.paused,
                                 actions = actions,
                                 // Stories from the phone's own topics say which one; Google News results all belong to the query.
                                 showTopic = article.topic.id != Topics.SEARCH_ID,

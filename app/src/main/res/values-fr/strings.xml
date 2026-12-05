@@ -6,4 +6,6 @@
     <string name="channel_sync_desc">Bref avis pendant le chargement du briefing</string>
     <string name="channel_updates_name">Mises à jour de l\'appli</string>
     <string name="channel_updates_desc">Te prévient quand une nouvelle version de Matuta est prête</string>
+    <string name="channel_listen_name">Lecture à voix haute</string>
+    <string name="channel_listen_desc">Commandes pendant la lecture d\'un article ou du briefing</string>
 </resources>

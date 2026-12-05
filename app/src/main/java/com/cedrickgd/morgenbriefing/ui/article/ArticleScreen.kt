@@ -179,7 +179,8 @@ fun ArticleScreen(
     val links = rememberLinkActions()
     val listen = remember(context) { context.listen }
     val listenState by listen.state.collectAsStateWithLifecycle()
-    val listeningThis = listenState.articleKey == state.item.key && (listenState.speaking || listenState.paused)
+    // A story the briefing is passing does not count: "Zuhören" then starts the article and ends the briefing.
+    val listeningThis = listenState.isReading(state.item.key)
     val playerShown = listenState.speaking || listenState.paused
     val colors = MaterialTheme.colorScheme
     val statusTop = statusBarTop()

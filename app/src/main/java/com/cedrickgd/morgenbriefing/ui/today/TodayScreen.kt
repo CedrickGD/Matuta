@@ -129,6 +129,9 @@ import com.cedrickgd.morgenbriefing.ui.news.listTail
 import com.cedrickgd.morgenbriefing.ui.news.nearEnd
 import com.cedrickgd.morgenbriefing.ui.news.noteCardItem
 import com.cedrickgd.morgenbriefing.ui.news.rememberFeedActions
+import com.cedrickgd.morgenbriefing.i18n.briefingStrings
+import com.cedrickgd.morgenbriefing.listen.Briefing
+import com.cedrickgd.morgenbriefing.ui.news.rememberBriefingNow
 import com.cedrickgd.morgenbriefing.ui.news.rememberListenController
 import com.cedrickgd.morgenbriefing.ui.news.rememberListeningKey
 import com.cedrickgd.morgenbriefing.ui.news.resolveFilter
@@ -177,7 +180,8 @@ private const val PREFETCH_SETTLE_MS = 350L
 
 /**
  * Page "Heute" (docs/DESIGN.md §7): transparent over the AmbientSky. The date and the greeting
- * directly on the sky, the weather as one compact glass card (tap: more; warnings stay visible
+ * directly on the sky with the page's one button beside them ("Briefing anhören": weather and
+ * top stories read back to back), the weather as one compact glass card (tap: more; warnings stay visible
  * below it), then the feed bar – a search field and the tabs "Für dich", "Neueste", one per
  * followed topic and "＋" – which pins to the top once it reaches it: the page's top glass, a
  * strip behind the status bar while the page scrolls, takes it in (one glass surface). Below it
@@ -277,6 +281,7 @@ fun TodayScreen(
         onSetRead = viewModel::setRead,
         onViewChanged = viewModel::onViewChanged,
         onFreshHandled = viewModel::consumeFresh,
+        onBriefing = viewModel::briefing,
     )
 
     TodayContent(
@@ -296,6 +301,26 @@ fun TodayScreen(
                 openSettingsAt(SettingsTarget.HOME_PLACE)
             },
         )
+    }
+}
+
+/** What a tap on "Briefing anhören" does with the briefing just put together. */
+internal enum class BriefingStart { PLAY, STILL_LOADING, NOTHING }
+
+/**
+ * Reads [briefing] unless the part it lacks is still on its way: no weather while the weather
+ * loads, or no story while the news load or are being checked ("nur vollständige Artikel"; not
+ * when the phone is offline and nothing can be checked). Then a short "lädt noch" is more honest
+ * than half a briefing. With nothing to read and nothing on its way the page says so.
+ */
+internal fun briefingStart(briefing: Briefing, state: TodayUiState): BriefingStart {
+    val weatherComing = !briefing.intro && state.weatherLoading
+    val newsComing = briefing.stories.isEmpty() &&
+        (state.newsLoading || !state.newsWarmed || (state.feed?.checking == true && !state.verifyOffline))
+    return when {
+        weatherComing || newsComing -> BriefingStart.STILL_LOADING
+        briefing.isEmpty -> BriefingStart.NOTHING
+        else -> BriefingStart.PLAY
     }
 }
 
@@ -329,6 +354,8 @@ private class TodayCallbacks(
     val onViewChanged: () -> Unit,
     /** The page is done with a fresh round (announced or let go): it is not announced again. */
     val onFreshHandled: (Int) -> Unit,
+    /** "Briefing anhören": what there is to read right now (empty: neither weather nor a story). */
+    val onBriefing: suspend () -> Briefing,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -363,7 +390,26 @@ private fun TodayContent(
     val tabs = remember(feed, strings) { feedTabs(feed, strings) }
     var selectedKey by rememberSaveable { mutableStateOf(FeedFilter.ForYou.key) }
     val selected = remember(selectedKey, tabs) { resolveFilter(FeedFilter.fromKey(selectedKey), tabs) }
-    val listening by rememberListeningKey(rememberListenController())
+    val listenController = rememberListenController()
+    val listening by rememberListeningKey(listenController)
+    val briefingNow by rememberBriefingNow(listenController)
+    val briefingText = briefingStrings()
+    // "Briefing anhören": pauses or goes on while the briefing is loaded; else reads what the page
+    // holds right now, or says in a few words why there is nothing to read yet.
+    val onBriefing: () -> Unit = {
+        when {
+            listenController == null -> snackbar.say(scope, strings.listenUnavailable)
+            briefingNow != null -> listenController.pauseOrResume()
+            else -> scope.launch {
+                val briefing = callbacks.onBriefing()
+                when (briefingStart(briefing, state)) {
+                    BriefingStart.PLAY -> listenController.playBriefing(briefing)
+                    BriefingStart.STILL_LOADING -> snackbar.say(scope, briefingText.stillLoading)
+                    BriefingStart.NOTHING -> snackbar.say(scope, briefingText.nothingToPlay)
+                }
+            }
+        }
+    }
     var showTopics by rememberSaveable { mutableStateOf(false) }
     val showImages = prefs?.showImages ?: true
 
@@ -614,10 +660,13 @@ private fun TodayContent(
                     TodayTop(
                         date = state.today,
                         greeting = greeting,
-                        // The greeting lines up with the text inside the cards below it.
+                        // The greeting lines up with the text inside the cards below it,
+                        // the button ends at their edge.
                         modifier = Modifier
                             .padding(start = FeedGutter + CardInset, end = FeedGutter)
                             .padding(top = statusTop + 12.dp, bottom = 14.dp),
+                        briefing = briefingNow,
+                        onBriefing = onBriefing,
                     )
                 }
 

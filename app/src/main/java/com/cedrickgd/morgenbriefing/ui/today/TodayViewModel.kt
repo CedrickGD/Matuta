@@ -41,6 +41,8 @@ import com.cedrickgd.morgenbriefing.ui.news.buildFeed
 import com.cedrickgd.morgenbriefing.ui.news.keptAfter
 import com.cedrickgd.morgenbriefing.ui.news.keptForBuild
 import com.cedrickgd.morgenbriefing.ui.news.sectionFor
+import com.cedrickgd.morgenbriefing.listen.Briefing
+import com.cedrickgd.morgenbriefing.listen.BriefingContent
 import com.cedrickgd.morgenbriefing.util.attempt
 import com.cedrickgd.morgenbriefing.util.flatten
 import com.cedrickgd.morgenbriefing.util.isOlderThan
@@ -327,6 +329,24 @@ class TodayViewModel(
      */
     fun onViewChanged() {
         viewModelScope.launch { snapshotReads() }
+    }
+
+    /**
+     * "Briefing anhören": the weather "Heute" shows and the top stories the phone holds, put
+     * together for reading aloud ([BriefingContent]). Nothing is fetched. Empty when there is
+     * neither weather nor a story, or the settings cannot be read.
+     */
+    internal suspend fun briefing(): Briefing {
+        val settings = attempt { container.settings.current() }.getOrNull() ?: return Briefing.EMPTY
+        val weather = _state.value.weather?.snapshot
+        val news = container.news.state.value.topics
+        val history = container.history.state.value
+        val now = clock()
+        return attempt {
+            withContext(Dispatchers.Default) {
+                BriefingContent.build(weather, news, settings, history, status = container.prefetcher::statusOf, now = now)
+            }
+        }.onFailure { Log.w(TAG, "Could not put the briefing together", it) }.getOrDefault(Briefing.EMPTY)
     }
 
     /** Hides [item]'s story from every list at once (⋮ → "Ausblenden"); [unhide] undoes it. */

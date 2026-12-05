@@ -130,8 +130,17 @@ für Android.
 **Heute** – eine Seite, aufgeräumt von oben nach unten (Struktur „B“ mit dem Glas-Look „A“ aus
 dem Entwurf, den der Besitzer gewählt hat):
 
-* **Kopf** direkt auf dem Himmel: Datums-Overline und der Gruß in Serif (headlineSmall). Keine
-  Knöpfe mehr im Kopf – Suche und Themen sitzen in der Feed-Leiste.
+* **Kopf** direkt auf dem Himmel: Datums-Overline und der Gruß in Serif (headlineSmall). Rechts
+  daneben der **eine** Knopf der Seite, **„Briefing anhören“**: ein gefüllter Kreis in Akzentfarbe
+  (48 dp, Play-Symbol), der an der Kante der Wetterkarte endet. Er steht im Kopf, weil der beim
+  Öffnen immer zu sehen ist, wie weit die Wetterkarte auch aufgeklappt ist, und weil er weder am
+  Wetter noch an der Feed-Leiste hängt. Ein Tipp liest Wetter und Top-Meldungen am Stück vor;
+  solange das Briefing liest, zeigt er Pause, pausiert wieder Play („Briefing pausieren“ /
+  „Briefing fortsetzen“; TalkBack hört dazu „Meldung 3 von 8“). Gibt es nichts vorzulesen, sagt
+  eine Snackbar warum („Wetter und Nachrichten laden noch.“ / „Gerade gibt es weder Wetter noch
+  Nachrichten zum Vorlesen.“). Das Symbol wechselt mit kurzer Blende, mit „Animationen entfernen“
+  sofort.
+  Suche und Themen sitzen weiter in der Feed-Leiste, mehr Knöpfe bekommt der Kopf nicht.
 * **Wetter als eine Glaskarte** (26 dp Radius): zugeklappt Wettersymbol, große
   Serif-Temperatur, „Ort · Zustand“ und **eine** Zeile „min – max · Regen 60 % / trocken ·
   Kleidungstipp“, rechts ein Chevron. Antippen klappt sie weich auf (`animateContentSize`, Chevron
@@ -275,6 +284,24 @@ dem Entwurf, den der Besitzer gewählt hat):
   Fällt die Online-Stimme aus, liest die Stimme des Handys am selben Satz weiter, und die Statuszeile
   sagt es leise („LIEST VOR · OFFLINE-STIMME“), ohne Knopf und ohne Dialog.
   Stimme, Sprache, Tempo und Tonhöhe stehen in Einstellungen → Vorlesen.
+* **Briefing anhören** (Knopf im Kopf): erst ein Satz zur Begrüßung („Dein Briefing für Samstag,
+  den 5. Dezember.“) und das Wetter am Wohnort in gesprochenen Sätzen (Zahlen und Einheiten
+  ausgeschrieben: „9 Grad“, „zwischen 10 und 18 Uhr“, „20 Kilometer pro Stunde“), dann bis zu 8
+  Meldungen, je Schlagzeile und Teaser. Zwischen zwei Meldungen liegt eine knappe Sekunde Stille,
+  kein Überleitungssatz. Ohne Wetter beginnt es mit der ersten Meldung, ohne Meldungen liest es
+  nur das Wetter. Begrüßung und Wetter in der App-Sprache, jede Meldung in ihrer eigenen.
+  Der Mini-Player zeigt dann „BRIEFING · 3 VON 8“ über der Schlagzeile der laufenden Meldung und
+  hat **Vorherige Meldung · Pause/Weiter · Nächste Meldung · Stopp** (je 48 dp; „Vorherige“ setzt
+  am ersten Halt neu an, „Nächste“ ist bei der letzten Meldung ausgegraut). Das Kopfhörer-Siegel
+  macht den Knöpfen Platz; Tempo-Chip und Offline-Stimmen-Knopf erscheinen erst ab 480 dp Breite
+  (Tablet), das Tempo gilt aus den Einstellungen. Antippen der Schlagzeile öffnet die Meldung im
+  Leser. Eine zu Ende gelesene Meldung gilt als gelesen. „Zuhören“ an einem Artikel ersetzt das
+  Briefing und umgekehrt: Es liest immer nur eines.
+* **Sperrbildschirm und Benachrichtigungsleiste**: Während etwas vorgelesen wird (Artikel oder
+  Briefing), zeigt Android die Mediensteuerung mit Titel, Pause/Weiter und Stopp, beim Briefing
+  auch Vorherige und Nächste Meldung und „Briefing · Meldung 3 von 8“. Das Vorlesen läuft mit
+  ausgeschaltetem Bildschirm und in anderen Apps weiter; Tasten an Kopfhörern und
+  Bluetooth-Geräten steuern es. Kanal „Vorlesen“, still und ohne Punkt am App-Symbol.
 * Unten „Mehr entdecken“ (Kategorien, denen du noch nicht folgst) und ein ruhiger Ausklang
   (Stand, Anzahl Meldungen, kleines „Bis später ☀️“). Mit sparsamen Effekten (§9) ist alles Glas
   ein milchiger Tint statt Unschärfe.

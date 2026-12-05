@@ -99,12 +99,20 @@ data class ListenState(
      * phone's own voice reads instead (the mini player says so quietly).
      */
     val onlineMissed: Boolean = false,
+    /**
+     * The briefing is loaded, and this is the stop it is at; null while an article is read. A
+     * story of the briefing fills [title], [articleKey] and [articleUrl] like an article.
+     */
+    val briefing: BriefingPosition? = null,
 ) {
     /** Something is loaded: reading, preparing or paused. */
     val active: Boolean get() = speaking || paused
 
-    /** True while the article with [key] is being read or paused. */
-    fun isReading(key: String): Boolean = active && articleKey == key
+    /**
+     * True while the article with [key] is being read or paused by its own "Zuhören". A story the
+     * briefing passes does not count: its "Zuhören" starts the article and ends the briefing.
+     */
+    fun isReading(key: String): Boolean = active && briefing == null && articleKey == key
 }
 
 /** The engines and voices for the settings card "Vorlesen" ([ListenController.refreshVoices]). */
@@ -151,11 +159,17 @@ data class ListenVoices(
  * * The engine is created on the first [play] (or [refreshVoices]/[preview]) and shut down after
  *   a minute without reading.
  * * Audio focus: any loss pauses; a short one (call, navigation prompt) resumes by itself.
- * * Headphones unplugged or the app sent to the background (screen still on) → pause; with the
- *   screen simply turned off it keeps reading.
+ * * Headphones unplugged → pause. In the background and with the screen off it keeps reading:
+ *   [ListenPlaybackService] holds it as a foreground service with a media session (lock screen,
+ *   notification, headset buttons). Only when that service could not start does leaving the app
+ *   with the screen on pause, as nobody could reach the controls.
  * * [pauseOrResume] restarts the interrupted sentence, not the whole article.
+ * * "Briefing anhören" ([playBriefing]) reads the stops of a [Briefing] one after the other with
+ *   a short silence between them, each in its own language; [next] and [previous] move between
+ *   them. Only one thing is ever read: an article replaces the briefing and the other way round.
  *
- * @param onPlay told of every article that starts reading (it counts as read).
+ * @param onPlay told of every article that counts as read: one that starts reading, and each
+ *   story of the briefing once it was read to its end.
  */
 class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit = {}) {
     private val app: Context = context.applicationContext
@@ -304,9 +318,10 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
 
     private val appLifecycle = object : DefaultLifecycleObserver {
         override fun onStop(owner: LifecycleOwner) {
-            // Left the app with the screen on: nobody can see the controls any more → pause.
-            // Screen turned off while listening (phone in the pocket) → keep reading.
-            if (mutableState.value.speaking && isScreenOn()) pause(keepFocus = false)
+            // The playback service shows the controls in the notification and on the lock screen:
+            // the reading goes on. Without it (it could not start), leaving the app with the
+            // screen on pauses, as nobody could see the controls any more.
+            if (!hosted && mutableState.value.speaking && isScreenOn()) pause(keepFocus = false)
         }
     }
 
@@ -341,6 +356,25 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
 
     /** The running script reads the article's full text (the reader), not only the teaser. */
     private var scriptIsFull = false
+
+    /** The briefing being read (null for an article), and the stop [script] belongs to. */
+    private var briefing: Briefing? = null
+    private var briefingIndex = 0
+
+    /** The silence between two stops of the briefing is running; [nextStopTask] ends it. */
+    private var betweenStops = false
+
+    private val nextStopTask = Runnable {
+        betweenStops = false
+        if (briefing != null && script != null && mutableState.value.speaking) begin()
+    }
+
+    /**
+     * [ListenPlaybackService] runs in the foreground for this reading (set by the service, main
+     * thread): the controls are on the lock screen and in the notification, so leaving the app
+     * does not pause.
+     */
+    internal var hosted = false
 
     init {
         val settingsFlow = (app as? MorgenbriefingApp)?.container?.settings?.settings
@@ -379,7 +413,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
     fun play(item: NewsItem, body: String? = null) = onMain {
         val key = item.key
         val current = mutableState.value
-        if (script != null && current.articleKey == key && (body.isNullOrBlank() || scriptIsFull)) {
+        if (script != null && briefing == null && current.articleKey == key && (body.isNullOrBlank() || scriptIsFull)) {
             if (current.paused) resume()
             return@onMain
         }
@@ -399,6 +433,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
 
         session++
         stopSpeech()
+        leaveBriefing()
         script = next
         scriptIsFull = !body.isNullOrBlank()
         position = 0
@@ -421,11 +456,35 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         )
         // A voice for another language than the engine's is picked right before speaking (ensureVoice).
         begin()
-        try {
-            onPlay(item)
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not note the article as read", e)
+        noteRead(item)
+    }
+
+    /**
+     * "Briefing anhören": reads [next] from its first stop, replacing whatever is being read.
+     * The opening and the weather come first when there are any, then story after story; a story
+     * read to its end counts as read. Does nothing for an empty briefing.
+     */
+    internal fun playBriefing(next: Briefing) = onMain {
+        if (next.isEmpty) return@onMain
+        // A sample still waiting for the engine gives way to the briefing.
+        if (pendingPreview != null) {
+            pendingPreview = null
+            mutableVoices.update { it.copy(previewing = null) }
         }
+        loadStop(next, index = 0, pauseMs = 0)
+    }
+
+    /** The briefing's next story; nothing happens for an article or at the last story. */
+    fun next() = onMain {
+        val current = briefing ?: return@onMain
+        val to = current.position(briefingIndex).next() ?: return@onMain
+        loadStop(current, to.index, pauseMs = 0)
+    }
+
+    /** The briefing's story before this one; the first stop starts over. Nothing happens for an article. */
+    fun previous() = onMain {
+        val current = briefing ?: return@onMain
+        loadStop(current, current.position(briefingIndex).previous().index, pauseMs = 0)
     }
 
     /** Pauses a reading or resumes a paused one; does nothing when idle. */
@@ -441,6 +500,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
     fun stop() = onMain {
         session++
         stopSpeech()
+        leaveBriefing()
         script = null
         position = 0
         resumeOnFocusGain = false
@@ -579,6 +639,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         }
         registerNoisy()
         observeAppLifecycle()
+        // Lock screen, notification and headset buttons; the reading goes on in the background.
+        ListenPlaybackService.ensure(app)
         // An online voice needs no engine; the phone's starts first when it is not running (speakFrom).
         speakFrom(position, resumeOffset())
     }
@@ -607,6 +669,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         if (!current.speaking) return
         session++
         stopSpeech()
+        cancelNextStop()
         resumeOnFocusGain = keepFocus
         if (!keepFocus) abandonFocus()
         unregisterNoisy()
@@ -617,6 +680,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
 
     private fun finish() {
         session++
+        leaveBriefing()
         script = null
         position = 0
         resumeOnFocusGain = false
@@ -626,6 +690,77 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         voiceEdition = ListenLanguages.voiceEdition(edition, listen.language, edition)
         mutableState.value = idleState(available = true)
         scheduleRelease()
+    }
+
+    /** The script was read to its end: an article is done, the briefing goes on with its next stop. */
+    private fun scriptDone() {
+        val current = briefing ?: return finish()
+        val step = current.after(briefingIndex)
+        step.read?.let(::noteRead)
+        val next = step.next ?: return finish()
+        loadStop(current, next, BriefingScript.PAUSE_BETWEEN_MS)
+    }
+
+    /**
+     * Loads stop [index] of [current] and reads it, after [pauseMs] of silence when it follows
+     * another stop. The voice is picked for the stop's own language, as [play] does for an article.
+     */
+    private fun loadStop(current: Briefing, index: Int, pauseMs: Long) {
+        val stop = current.stops.getOrNull(index) ?: return finish()
+        session++
+        stopSpeech()
+        cancelNextStop()
+        briefing = current
+        briefingIndex = index
+        articleEdition = stop.edition
+        voiceEdition = ListenLanguages.voiceEdition(stop.edition, listen.language, edition)
+        script = stop.script
+        scriptIsFull = false
+        position = 0
+        rangeOffset = 0
+        offsetIndex = -1
+        pendingOffset = 0
+        restartsLeft = 1
+        resumeOnFocusGain = false
+        mutableState.value = ListenState(
+            available = true,
+            speaking = true,
+            title = stop.title.ifEmpty { ListenStrings.of(uiLanguage).articleFallback },
+            articleKey = stop.story?.key,
+            articleUrl = stop.story?.url,
+            preparing = pauseMs <= 0 && (engine != Engine.READY || plan().first.kind != VoiceKind.PHONE),
+            onlineVoiceOnly = voiceOnlineOnly,
+            estimatedSeconds = stop.script.estimatedSeconds,
+            voiceLanguage = voiceEdition.language,
+            rate = listen.rate,
+            briefing = current.position(index),
+        )
+        if (pauseMs > 0) {
+            betweenStops = true
+            main.postDelayed(nextStopTask, pauseMs)
+        } else {
+            begin()
+        }
+    }
+
+    /** Nothing of the briefing is left to read (an article took over, it was stopped or it ended). */
+    private fun leaveBriefing() {
+        cancelNextStop()
+        briefing = null
+        briefingIndex = 0
+    }
+
+    private fun cancelNextStop() {
+        betweenStops = false
+        main.removeCallbacks(nextStopTask)
+    }
+
+    private fun noteRead(item: NewsItem) {
+        try {
+            onPlay(item)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not note the article as read", e)
+        }
     }
 
     /** Nothing loaded: the hint names the voice of the main edition (or the fixed language). */
@@ -638,7 +773,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
      */
     private fun speakFrom(index: Int, charOffset: Int = 0) {
         val current = script ?: return
-        if (index > current.lastIndex) return finish()
+        if (index > current.lastIndex) return scriptDone()
         val plan = plan()
         val route = plan.first
         sourceOf(route)?.let { source -> return speakSynth(current, index, charOffset, route, source, plan.onlineMissed) }
@@ -766,7 +901,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         val current = script ?: return
         position = (index + 1).coerceAtMost(current.lastIndex)
         rangeOffset = 0
-        if (index >= current.lastIndex) finish()
+        if (index >= current.lastIndex) scriptDone()
     }
 
     private fun onPartError(index: Int, code: Int) {
@@ -779,7 +914,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
                 pause(keepFocus = false)
             }
             // Synthesis/output hiccup on one part: the engine continues with the next one.
-            else -> if (index >= (script?.lastIndex ?: 0)) finish()
+            else -> if (index >= (script?.lastIndex ?: 0)) scriptDone()
         }
     }
 
@@ -803,7 +938,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         val audible = old.rate != new.rate || old.pitch != new.pitch || old.language != new.language ||
             old.voicePreference != new.voicePreference || old.voiceFor(heard) != new.voiceFor(heard) ||
             old.offlineOnly != new.offlineOnly
-        if (audible && mutableState.value.speaking && (synthActive || engine == Engine.READY) && script != null) continueInNewVoice()
+        // In the silence between two stops nothing is heard: the next stop starts with the new settings.
+        if (audible && !betweenStops && mutableState.value.speaking && (synthActive || engine == Engine.READY) && script != null) continueInNewVoice()
     }
 
     /** Re-queues the reading from the sentence the voice is in, so the change is heard at once. */
@@ -882,7 +1018,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         pendingOffset = 0
         if (catalogPending) loadCatalog(engineTts)
         when {
-            mutableState.value.speaking && script != null -> {
+            // In the silence between two stops the next stop starts by itself (nextStopTask).
+            mutableState.value.speaking && script != null && !betweenStops -> {
                 mutableState.update { it.copy(available = true, issue = null) }
                 speakFrom(position, offset)
             }
@@ -1044,6 +1181,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         synthSpeaker?.stop()
         synthActive = false
         session++
+        leaveBriefing()
         script = null
         position = 0
         pendingOffset = 0

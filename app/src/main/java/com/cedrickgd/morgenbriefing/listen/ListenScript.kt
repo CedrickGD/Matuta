@@ -50,6 +50,15 @@ internal object ListenLanguages {
         return NewsEdition.ALL.firstOrNull { it.language == language } ?: NewsEdition("", language)
     }
 
+    /**
+     * The language the briefing's own words (opening, weather) are written in: the interface
+     * language, or the fixed reading language when the app has texts in it, so text and voice match.
+     */
+    fun briefingLanguage(ui: AppLanguage, fixed: String?): AppLanguage = AppLanguage.fromCode(fixed) ?: ui
+
+    /** The edition whose voice reads a text written in [lang]: the [main] one when it speaks it. */
+    fun editionFor(lang: AppLanguage, main: NewsEdition): NewsEdition = voiceEdition(main, lang.code, main)
+
     /** The country whose voices come first for [language]: the main edition's, else the first edition's. */
     fun preferredCountry(language: String, main: NewsEdition): String =
         voiceEdition(main, language, main).country
@@ -145,6 +154,16 @@ internal class ListenScript(val parts: List<SpeechPart>) {
                 builder.breathe(PAUSE_SECTION_MS)
                 builder.add(sentence, 0)
             }
+            return builder.build()
+        }
+
+        /**
+         * A script of plain [lines] (the briefing's opening, a story's headline and teaser): each
+         * cleaned, cut below [maxLength] and followed by its pause.
+         */
+        fun spoken(lines: List<SpeechPart>, maxLength: Int = DEFAULT_MAX_LENGTH): ListenScript {
+            val builder = Builder(maxLength)
+            lines.forEach { builder.add(it.text, it.pauseAfterMs) }
             return builder.build()
         }
 

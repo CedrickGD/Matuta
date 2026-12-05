@@ -66,7 +66,31 @@ internal fun rememberListeningKey(listen: ListenController?): State<NowListening
             Log.w(TAG, "Listen state unavailable", e)
             null
         }
-        state?.map { s -> s.articleKey?.takeIf { s.speaking || s.paused }?.let { NowListening(it, paused = s.paused) } }
+        // A story the briefing is passing is not "the article being read": its "Zuhören" starts it anew.
+        state?.map { s -> s.articleKey?.takeIf { s.briefing == null && (s.speaking || s.paused) }?.let { NowListening(it, paused = s.paused) } }
+            ?.distinctUntilChanged() ?: flowOf(null)
+    }
+    return flow.collectAsStateWithLifecycle(initialValue = null)
+}
+
+/** The briefing loaded in the player: paused or not, and the story it is at (0 during the opening and the weather). */
+@Immutable
+data class BriefingNow(val paused: Boolean, val story: Int, val stories: Int)
+
+/**
+ * The briefing being read (or paused) right now, else null. Changes with the story and the
+ * paused state only, so the reading progress does not recompose the page.
+ */
+@Composable
+internal fun rememberBriefingNow(listen: ListenController?): State<BriefingNow?> {
+    val flow: Flow<BriefingNow?> = remember(listen) {
+        val state = try {
+            listen?.state
+        } catch (e: Exception) {
+            Log.w(TAG, "Listen state unavailable", e)
+            null
+        }
+        state?.map { s -> s.briefing?.takeIf { s.speaking || s.paused }?.let { BriefingNow(paused = s.paused, story = it.story, stories = it.stories) } }
             ?.distinctUntilChanged() ?: flowOf(null)
     }
     return flow.collectAsStateWithLifecycle(initialValue = null)

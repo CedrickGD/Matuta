@@ -179,7 +179,7 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
 * **Gelesen & ausgeblendet** (`data/local/ReadHistoryStore` → `store/read-history.json`): eine
   Meldung gilt als gelesen, wenn sie im Leser öffnet (`ArticleViewModel`), im Browser
   (`ShellNavigator.openArticle`, ⋮ „Im Browser öffnen“) oder angehört wird (`ListenController`
-  meldet jedes neue Vorlesen); ⋮ „Ausblenden“ nimmt sie von Hand heraus. Je Geschichte ein
+  meldet jedes neue Vorlesen, beim Briefing jede zu Ende gelesene Meldung); ⋮ „Ausblenden“ nimmt sie von Hand heraus. Je Geschichte ein
   Eintrag (Titel, Link, Quelle, Bild, Zeit, Thema, `readAt`, `hiddenAt`), erkannt wie beim
   Zusammenführen (`StoryIndex`: gleiche Id, gleicher – auch aufgelöster – Link, gleiche gefaltete
   Überschrift oder `StoryTwins`), höchstens 1000 Einträge und 60 Tage, beim Schreiben gekürzt;
@@ -238,22 +238,22 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
 
 | Paket | Inhalt |
 |---|---|
-| `i18n` | `AppLanguage`, `LocalAppLanguage` und alle Texte (`CommonStrings`, `TopicStrings`, `FeedStrings`, `HistoryStrings`, `DiscoverStrings`, `SearchStrings`, `ReaderStrings`, `SettingsStrings`, `SourcesStrings`, `RegionStrings`, `OnboardingStrings`, `WeatherStrings`, `ClothingStrings`, `FormatStrings`, `NotifyStrings`, `ListenStrings`, `UpdateStrings`, `ComponentStrings`, `ShellStrings`) |
+| `i18n` | `AppLanguage`, `LocalAppLanguage` und alle Texte (`CommonStrings`, `TopicStrings`, `FeedStrings`, `HistoryStrings`, `DiscoverStrings`, `SearchStrings`, `ReaderStrings`, `SettingsStrings`, `SourcesStrings`, `RegionStrings`, `OnboardingStrings`, `WeatherStrings`, `ClothingStrings`, `FormatStrings`, `NotifyStrings`, `ListenStrings`, `BriefingStrings`, `UpdateStrings`, `ComponentStrings`, `ShellStrings`) |
 | `data/model` | `Topic`, `TopicIcon`, `FeedSource`, `NewsItem`, `TopicNews`, `NewsEdition`, `Topics` (Fassade), Wetter, `AppSettings`, `ReaderSettings` |
 | `data/news` | `Taxonomy` (Kategorien + Unterthemen), `TopicSources` (Quellen eines Themas), `GoogleNews` (URLs, Suchbegriffe, Ausschlüsse, Zeitfenster, Kursseiten), `CountryQuery` (wie Nachrichten ein Land in einer Sprache nennen), `SearchQuery` (Suchanfrage verstehen, ganze Wörter), `SearchRanking` (Relevanz der Treffer), `FeedCatalog` + `Regions`, `RssParser`, `RssDates`, `HtmlText`, `TrendingRepository` + `TrendingTerms` (Suchvorschläge: Google-Trends-RSS des Ausgabe-Landes bei jedem Start, `store/trending.json` zwei Tage; sonst Stichworte der Top-Meldungen) |
 | `data/remote` | `OpenMeteoClient`, `RssClient` (Feeds lesen, Feed hinter einer Website finden), `GoogleNewsDecoder` (Google-News-Link → Artikel-URL) |
 | `data/local` | `WeatherStore`, `NewsCache` (JSON-Dateien, atomar geschrieben), `ReadHistoryStore` + `ReadHistory`/`StoryIndex`/`HistoryEntry` (gelesen & ausgeblendet), `FavoritesStore` + `Favorites` (Stern, `store/favorites.json`, nie gekürzt) |
 | `data` | `SettingsRepository` (DataStore) + `SettingsOps` (folgen, sortieren, Orte, Suchen) + `SettingsMigration`, `WeatherRepository`, `NewsRepository` |
 | `data/article` | `ArticleExtractor`, `ArticleCleaner`, `PageSignals` (Bezahlschranke/Cookie-Wand), `ArticleCompleteness` (vollständig oder Anriss), `ArticleRepository`, `ReadabilityStore` (`store/readability.json`, Startliste `KnownWalls`), `ArticlePrefetcher` + `NetworkMeter` + `VerdictStore` (`store/verdicts.json`), `CoverResolver` + `CoverLookup` + `CoverStore` (`store/covers.json`: Titelbilder für Meldungen ohne Bild), `LinkResolver`, `SessionCookies`. Prüfung gegen echte Seiten: `ArticleLiveEvaluation` (`MB_LIVE=1`) |
-| `domain` | `Condition`, `WeatherInsights`, `ClothingAdvisor` (Headline, Kleidung, Warnungen, Notification-Text in jeder Sprache), `Fmt` |
+| `domain` | `Condition`, `WeatherInsights`, `ClothingAdvisor` (Headline, Kleidung, Warnungen, Notification-Text in jeder Sprache), `SpokenWeather` (dasselbe Wetter als Sätze zum Vorlesen, siehe „Briefing anhören“), `Fmt` |
 | `location` | `LocationFinder` („Mein Standort“) |
 | `notify` | `AlarmScheduler`, `MorningAlarmReceiver`, `SystemEventsReceiver`, `MorningWorker`, `Notifications` |
 | `update` | In-App-Updater: `UpdateChecker`, `ApkDownloader`, `ApkVerifier`, `ApkInstaller`, `UpdateWorker` |
 | `perf` | Geräteklasse und Effekte: `DeviceTiers` (LOW/FULL, rein, getestet), `DeviceProbe` (Speicher, Low-RAM, schnellster Kern aus sysfs, Energiesparmodus), `Effects` (FULL/LIGHT aus Einstellung × Klasse), `Performance` (prozessweit im `AppContainer`), `BackgroundWork` (2 Parse-Threads niedriger Priorität) |
-| `listen` | „Zuhören“: zwei Arten Stimme (siehe unten: Online und die Sprachausgabe des Handys), Mini-Player mit Tempo-Chip, Audio-Fokus. „Vorlesen“ (`AppSettings.listen`: Stimme je Sprache als `online:<Name>` oder Name einer Engine-Stimme, „Nur offline“, Vorliebe weiblich/männlich, Tempo, Tonhöhe, feste Sprache, Engine). `VoiceRoutes` (rein, getestet) entscheidet, wer liest und wer übernimmt; `VoicePicker` (rein, getestet) baut die eine Stimmwahl der Einstellungen. Für die Sprachausgabe des Handys: `VoiceCatalog` macht aus `getVoices()` Listeneinträge („Stimme 1 · weiblich · offline“, lokal/online einmal, nicht installierte gezählt), `VoiceGenders` nennt ein Geschlecht nur, wenn die Stimme es verrät (Wort „female“/„male“, Samsung `SMTf…`/`SMTm…`, Tabelle der Google-Codes), `VoiceChoice` wählt: gewählt → Vorliebe → beste Offline-Stimme → Engine-Standard. Der `ListenController` setzt Stimme, Tempo und Tonhöhe vor jedem Vorlesen; Änderungen mitten im Artikel und „Weiter“ nach einer Pause setzen am Satzanfang neu an. |
+| `listen` | „Zuhören“: zwei Arten Stimme (siehe unten: Online und die Sprachausgabe des Handys), Mini-Player mit Tempo-Chip, Audio-Fokus, „Briefing anhören“ und die Wiedergabe im Hintergrund (`ListenPlaybackService`, beides unten). „Vorlesen“ (`AppSettings.listen`: Stimme je Sprache als `online:<Name>` oder Name einer Engine-Stimme, „Nur offline“, Vorliebe weiblich/männlich, Tempo, Tonhöhe, feste Sprache, Engine). `VoiceRoutes` (rein, getestet) entscheidet, wer liest und wer übernimmt; `VoicePicker` (rein, getestet) baut die eine Stimmwahl der Einstellungen. Für die Sprachausgabe des Handys: `VoiceCatalog` macht aus `getVoices()` Listeneinträge („Stimme 1 · weiblich · offline“, lokal/online einmal, nicht installierte gezählt), `VoiceGenders` nennt ein Geschlecht nur, wenn die Stimme es verrät (Wort „female“/„male“, Samsung `SMTf…`/`SMTm…`, Tabelle der Google-Codes), `VoiceChoice` wählt: gewählt → Vorliebe → beste Offline-Stimme → Engine-Standard. Der `ListenController` setzt Stimme, Tempo und Tonhöhe vor jedem Vorlesen; Änderungen mitten im Artikel und „Weiter“ nach einer Pause setzen am Satzanfang neu an. |
 | `ui/shell` | Wischbarer Pager Heute → Einstellungen, Glas-Seitenindikator, Chrome-Steuerung, `ShellNavigator` |
 | `ui/glass` | Morgenglas: `Modifier.glass`, `GlassCard`, durchgehender Himmel (`AmbientSky`), Seitentitel/-leiste |
-| `ui/today`, `ui/news` | Heute-Seite: Wetterkarte (`TodayWeather`; aufgeklappt aus `ui/components`: Stundenleiste `HourStrip`, Tagesliste `WeatherDays`, Kacheln `WeatherTiles`, Kleidung `ClothingCard`; die reine Rechnung dahinter in `domain/WeatherOutlook`: Stunden ab jetzt über den Tageswechsel, Kurvenhöhe mit Mindestspanne, Tageszeilen mit gemeinsamer Skala, und in `CurveMath` die Linie ohne Überschwinger), Feed-Leiste mit Suche und Tabs (`FeedChips`, pinnt oben), Glaskarten je Thema aus Listen-Stücken (`FeedCards` = reine Logik, `StoryCards`, `FeedSections`), endlose Listen, „Deine Themen“-Sheet, Vorladen |
+| `ui/today`, `ui/news` | Heute-Seite: Kopf mit dem Knopf „Briefing anhören“ (`TodayTop`; `briefingStart` entscheidet rein und getestet zwischen Vorlesen, „lädt noch“ und „nichts da“), Wetterkarte (`TodayWeather`; aufgeklappt aus `ui/components`: Stundenleiste `HourStrip`, Tagesliste `WeatherDays`, Kacheln `WeatherTiles`, Kleidung `ClothingCard`; die reine Rechnung dahinter in `domain/WeatherOutlook`: Stunden ab jetzt über den Tageswechsel, Kurvenhöhe mit Mindestspanne, Tageszeilen mit gemeinsamer Skala, und in `CurveMath` die Linie ohne Überschwinger), Feed-Leiste mit Suche und Tabs (`FeedChips`, pinnt oben), Glaskarten je Thema aus Listen-Stücken (`FeedCards` = reine Logik, `StoryCards`, `FeedSections`), endlose Listen, „Deine Themen“-Sheet, Vorladen |
 | `ui/discover` | „Themen entdecken“: Kategorie-Kacheln, Kategorie mit Unterthemen und Vorschau, lokale Orte, gefolgte Suchen |
 | `ui/search` | Suche: Feld, letzte Suchen, „Gerade wichtig“, endlose Ergebnisse (Relevanz/Neueste, Alle Sprachen/Nur Ausgabe, „EN“-Marke, mit „nur lesbar“ nur geprüfte: `SearchView`), „Diesem Thema folgen“ |
 | `ui/settings` | Einstellungen als Liste von Kategorien (`SettingsScreen`; `SettingsCategories`: Kategorien, Gruppen, die Zeile mit den aktuellen Werten, Ziele der Querverweise; rein, getestet) und je Kategorie eine eigene Seite (`SettingsCategoryScreen`, hält auch die Dialoge; teilt sich die ViewModels mit der Liste). Bausteine der Zeilen in `SettingsRows` (Auswahl-Zeile, Info-Knopf, Kategorie-Zeile) und `SettingsGlass`. Inhalte: Status, Sprache & Region (App-Sprache, Nachrichten-Region, Nachrichten-Sprache: `EditionLogic`, `LanguageRegion`), lokale Nachrichten, Wecker, Deine Themen (sortieren, eigene), Quellen (oben die Schalter für internationale und englischsprachige Quellen, wo die Ausgabe sie nutzen kann), Feed & Lesen, Vorlesen (`ListenSection`), Darstellung, Orte, Wetterblöcke, App/Updates |
@@ -324,6 +324,64 @@ aus (`onlineMissed` → Statuszeile „OFFLINE-STIMME“).
   bleibt still, der nächste Start versucht es wieder). Die Lizenz der App (GPL-3.0, eingeführt
   wegen espeak-ng in dieser Bibliothek) ist unverändert, siehe README.
 
+### Briefing anhören (`listen/BriefingScript.kt`, `BriefingPosition.kt`)
+
+Ein Tipp auf den Knopf im Kopf von „Heute“ liest Wetter und Top-Meldungen am Stück. Was gelesen
+wird, steht als reine Werte fest, bevor ein Ton fällt (alles getestet):
+
+* **Auswahl** (`BriefingContent.build`, holt nichts aus dem Netz): das Wetter, das „Heute“ zeigt,
+  wenn es höchstens 3 Stunden alt ist, und bis zu 8 Meldungen aus dem, was der Feed schon hält.
+  `briefingStories` (`notify/MorningContent.kt`) wählt wie die Morgen-Benachrichtigung: die
+  neueste Meldung jedes sichtbaren Themas in der Reihenfolge des Nutzers (Runde 1 ist genau die
+  Regel von `topHeadlines`), danach Runde für Runde die nächste je Thema, bis 8 voll sind. Stumme
+  Wörter, abgeschaltete Quellen und ausgeblendete Meldungen fallen weg, gelesene mit „Gelesene
+  Artikel ausblenden“, und mit „nur vollständige Artikel“ zählen nur Meldungen, die der
+  Prefetcher schon als vollständig geprüft hat (`ArticleStatus.READABLE`). Keine Meldung doppelt.
+* **Skript** (`BriefingScript.build`): ein `Briefing` aus Halten (`BriefingStop`). Der erste Halt
+  ist die Begrüßung mit dem Wetter (`SpokenWeather.opening` und `sentences`: die Bausteine der
+  Morgen-Benachrichtigung, `WeatherInsights.homeNote`, `daySummary` und der Kleidungstipp, als
+  Sätze; `speakable` schreibt aus, was nur auf dem Bildschirm gut aussieht: „9°“ → „9 Grad“,
+  „-3°“ → „minus 3 Grad“, „50 km/h“ → „50 Kilometer pro Stunde“, „07:18“ → „7 Uhr 18“; das
+  Zeitfenster sagt `BriefingStrings.window`: „zwischen 10 und 18 Uhr“).
+  Ohne Wetter entfällt er samt Begrüßung. Dann je Meldung ein Halt: Schlagzeile, Atempause,
+  Teaser (`teaserAfter` lässt einen Teaser weg, der nur die Schlagzeile wiederholt). Zwischen
+  zwei Halten liegen 900 ms Stille (`PAUSE_BETWEEN_MS`), kein Satz.
+* **Sprache**: Begrüßung und Wetter in der App-Sprache (bei fester Vorlesesprache in dieser, wenn
+  die App Texte in ihr hat: `ListenLanguages.briefingLanguage`); jede Meldung in der Sprache
+  ihrer Ausgabe (`ListenLanguages.editionOf`, wie bei „Zuhören“). Jeder Halt geht mit seiner
+  Ausgabe durch `VoiceRoutes.plan`, die Stimmwahl ist dieselbe wie beim Artikel.
+* **Ablauf** (`ListenController.playBriefing`, `next`, `previous`): Der Controller liest einen
+  Halt wie einen Artikel und fragt am Ende `Briefing.after(index)` (rein), ob die Meldung als
+  gelesen gilt und welcher Halt folgt; `BriefingPosition` rechnet „3 von 8“, vor und zurück
+  (zurück am ersten Halt setzt neu an, vor am letzten gibt es nicht). `ListenState.briefing`
+  trägt die Position zu Mini-Player, Kopf-Knopf und Sperrbildschirm. `play` (Artikel) verwirft
+  ein laufendes Briefing und umgekehrt. Netzausfall, fehlende Stimme und Audio-Fokus laufen über
+  dieselben Wege wie beim Artikel.
+
+### Wiedergabe im Hintergrund (`listen/ListenPlaybackService.kt`)
+
+Seit dem Briefing liest alles Vorlesen, auch „Zuhören“ am Artikel, unter einem
+Vordergrund-Service vom Typ `mediaPlayback`. Vorher gab es keinen Service, keine MediaSession
+und keine Benachrichtigung: Das Vorlesen pausierte, wenn die App mit eingeschaltetem Bildschirm
+in den Hintergrund ging, und lief bei ausgeschaltetem Bildschirm nur, solange der Prozess lebte.
+
+* `ListenController.begin` startet den Service (`ListenPlaybackService.ensure`); er beobachtet
+  `ListenState` und endet, sobald nichts mehr geladen ist. Solange er läuft (`hosted`), pausiert
+  das Verlassen der App nicht mehr; kann er nicht starten, gilt das alte Verhalten.
+* Eine `android.media.session.MediaSession` der Plattform (keine neue Bibliothek) trägt Titel,
+  Unterzeile („Briefing · Meldung 3 von 8“ oder den App-Namen) und den Zustand; ihre Callbacks
+  rufen `pauseOrResume`, `next`, `previous` und `stop` des Controllers. Damit steuern
+  Sperrbildschirm, Benachrichtigungsleiste, Kopfhörertasten und Bluetooth. Zurück und Vor gibt es
+  nur beim Briefing.
+* Die Benachrichtigung (`Notification.MediaStyle`, Kanal `listen`, still, auf dem Sperrbildschirm
+  sichtbar) hat dieselben Knöpfe; ein Tipp öffnet die App.
+* Ein Teil-Wakelock (`matuta:listen`, höchstens 10 Minuten, beim Lesen erneuert) hält die CPU
+  wach, solange gelesen wird, nicht in der Pause.
+* Liest die Sprachausgabe des Handys, kommt der Ton aus einem fremden Prozess. Damit Android die
+  Medientasten trotzdem dieser Session gibt, spielt der Service bei jedem Start des Lesens eine
+  Viertelsekunde Stille über einen eigenen `AudioTrack`.
+* Audio-Fokus und der Empfänger für gezogene Kopfhörer bleiben im Controller, wie bisher.
+
 Kein DI-Framework: `AppContainer` (ein Objekt pro Prozess) wird über `context.container`
 erreicht, Vorlesen über `context.listen`. ViewModels über `viewModelFactory { initializer { … } }`.
 
@@ -361,6 +419,9 @@ erreicht, Vorlesen über `context.listen`. ViewModels über `viewModelFactory { 
   Keine Leiste unten: zwischen den Seiten wird gewischt, der Glas-Indikator sitzt über der
   Navigationsleiste.
 * **Predictive Back**: Zurück auf „Einstellungen“ gleitet zu „Heute“.
+* **Vorlesen im Hintergrund**: Vordergrund-Service `mediaPlayback` mit
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (ab Android 14 nötig); er startet nur aus der sichtbaren App
+  heraus (ein Tipp auf „Briefing anhören“ oder „Zuhören“) und endet mit dem Vorlesen.
 * Exakter Alarm: `setExactAndAllowWhileIdle`; ohne Berechtigung Fallback `setAndAllowWhileIdle`.
   Neu planen bei Boot, Update, Zeit-/Zeitzonenwechsel und nach jedem Auslösen.
 * Samsung-Akku-Optimierung: die Einstellungen führen zu „Nicht eingeschränkt“.

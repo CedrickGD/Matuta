@@ -226,6 +226,7 @@ sie in den Einstellungen ab.
 - **Vorlesen mit Online-Stimmen:** Solange eine Online-Stimme liest (Standard, wenn das Handy
   Netz hat), schickt die App den Text, den sie vorliest, an **Microsoft**: an den Vorlesedienst
   des Edge-Browsers („Laut vorlesen“), Satz für Satz, ohne Konto und ohne Kennung von dir.
+  Beim Briefing gehören dazu die Wettersätze mit dem Namen deines Orts.
   Microsoft sieht dabei wie jeder Server deine IP-Adresse. Die Schnittstelle ist **inoffiziell**:
   Microsoft kann sie jederzeit ändern oder schließen; dann liest die Stimme deines Handys weiter.
   **„Nur offline vorlesen“** in Einstellungen › Vorlesen schaltet das ganz ab: dann verlässt kein
