@@ -522,7 +522,22 @@ Die Seiten:
    Symbol (Automatisch · Volle Effekte · Sparsam) und darunter einer Zeile, was „Automatisch“ für
    dieses Handy wählt und warum („Für dieses Handy: sparsam – flüssiger auf einfacher Hardware“).
 9. **Über & Updates**: App-Name mit Version und ein kurzer Absatz, was die App ist, die Update-Karte,
-   Links (Open-Meteo, Quellen, Quellcode) als Zeilen.
+   die Karte **Sicherung**, Links (Open-Meteo, Quellen, Quellcode) als Zeilen.
+   **Sicherung** ist gebaut wie die Update-Karte: Kreis-Symbol (Sichern & Wiederherstellen, in
+   Sekundärfarbe), Overline „Sicherung“, darunter als Titel, was gerade passiert („Deine Einrichtung
+   als Datei“, beim Arbeiten „Sicherung wird gespeichert …“ mit kleinem Fortschrittskreis), eine Zeile,
+   was in die Datei kommt und dass auch der Wohnort darin steht, dann zwei Pills: **„Sicherung
+   speichern“** (gefüllt) und **„Sicherung laden“** (tonal); reicht die Breite nicht, steht die
+   zweite unter der ersten. Beide öffnen den Dateidialog des Systems (vorgeschlagen:
+   `matuta-backup-2026-12-05.json`), ohne Speicher-Berechtigung. Vor dem Laden ein Glas-Dialog
+   „Diese Sicherung laden?“: wann und mit welcher Version gespeichert, dann eine Lamina mit Zeilen
+   und Haarlinien (Vor der Tür · Gefolgte Themen · Orte mit lokalen Nachrichten · Favoriten ·
+   Stummgeschaltete Wörter, Werte rechts), ungültige Einträge als gelbe Zeile mit Symbol und ihren
+   Namen, zuletzt der Satz, dass die jetzige Einrichtung ersetzt wird; „Abbrechen“ · „Ersetzen“
+   (ausgegraut, wenn die Datei nichts Ladbares enthält). Wie es ausging, sagt eine Snackbar:
+   gespeichert (mit Dateiname), geladen, geladen ohne die genannten Einträge, keine Sicherung von
+   Matuta, aus einer neueren Version, nicht lesbar. Ändert die Sicherung die App-Sprache, spricht
+   die Snackbar schon die neue.
 
 ## 8. Qualitätsregeln
 

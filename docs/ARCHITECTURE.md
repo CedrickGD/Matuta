@@ -245,17 +245,38 @@ Widget auf dem Startbildschirm (widget/)
   (`appearance`), bevor DataStore sie zurückmeldet; der Slider speichert erst beim Loslassen.
   `ReaderMetrics` (rein, getestet) rechnet die Größen, `rememberReaderType` baut die Textstile.
   „Bilder anzeigen“ im Sheet ist `AppSettings.showImages` (gilt auch für den Feed).
+* **Sicherung** (`data/backup`, Einstellungen → Über & Updates): `Backups.export` schreibt eine
+  JSON-Datei (`BackupFormat`: `format` = `matuta-backup`, `schema` = 1, `appVersion`,
+  `exportedAt`, `settings`, `favorites`), `read` prüft sie, `apply` lädt sie. Die Einstellungen
+  reisen **unter ihrem DataStore-Namen** (`SettingsBackup.FIELDS`, je Schlüssel eine Regel aus
+  `SettingsRepository.Keys`: Schalter, ganze Zahl mit Bereich, Stufe eines Sliders, Enum-Name,
+  geprüfter Text, Id-Liste, JSON wie gespeichert mit Prüfung). `null` heißt „nicht gespeichert“ und
+  stellt beim Laden den Standard her. Was die Datei nicht hat, bleibt; unbekannte Schlüssel werden
+  übergangen; ein ungültiger Wert fällt allein heraus und wird genannt (`BackupPlan.rejected`).
+  Ohne Marke oder mit neuerem Schema lehnt `read` ab (`BackupRead.NotBackup`, `Newer`); das Schema
+  steigt nur, wenn eine ältere App eine neue Datei falsch lesen würde, neue Schlüssel ändern es nicht.
+  Draußen bleiben (`SettingsBackup.EXCLUDED`): `onboarding_done`, `last_notified_date`,
+  `today_weather_expanded`; dazu alle Caches, der Verlauf „Gelesen & ausgeblendet“ (bis 1000
+  Einträge, nach 60 Tagen weg), der Updater (`UpdateStore`) und die Berechtigungs-Buchführung
+  (`NotificationPermission`). `BackupTest` scheitert, sobald ein Schlüssel in `Keys` steht, der
+  weder in `FIELDS` noch in `EXCLUDED` ist. Geladen wird in **einem** DataStore-Edit
+  (`SettingsRepository.editPreferences`), danach die Favoriten (`FavoritesStore.replaceAll`, sofort
+  geschrieben). Alles Weitere folgt wie bei einer Änderung auf der Einstellungsseite dem Flow der
+  Einstellungen: Thema, Sprache, Themen, Widget, der Wecker (`MorgenbriefingApp`). Dateien gehen
+  über das Storage Access Framework (`CreateDocument`/`OpenDocument` in `SettingsCategoryScreen`,
+  `BackupViewModel` liest höchstens 8 MB striktes UTF-8), ohne Speicher-Berechtigung.
 
 ## Module (`app/src/main/java/com/cedrickgd/morgenbriefing`)
 
 | Paket | Inhalt |
 |---|---|
-| `i18n` | `AppLanguage`, `LocalAppLanguage` und alle Texte (`CommonStrings`, `TopicStrings`, `FeedStrings`, `HistoryStrings`, `DiscoverStrings`, `SearchStrings`, `ReaderStrings`, `SettingsStrings`, `SourcesStrings`, `RegionStrings`, `OnboardingStrings`, `WeatherStrings`, `ClothingStrings`, `FormatStrings`, `NotifyStrings`, `AlertStrings`, `AirStrings`, `ListenStrings`, `BriefingStrings`, `UpdateStrings`, `ComponentStrings`, `ShellStrings`, `WidgetStrings`) |
+| `i18n` | `AppLanguage`, `LocalAppLanguage` und alle Texte (`CommonStrings`, `TopicStrings`, `FeedStrings`, `HistoryStrings`, `DiscoverStrings`, `SearchStrings`, `ReaderStrings`, `SettingsStrings`, `SourcesStrings`, `RegionStrings`, `OnboardingStrings`, `WeatherStrings`, `ClothingStrings`, `FormatStrings`, `NotifyStrings`, `AlertStrings`, `AirStrings`, `ListenStrings`, `BriefingStrings`, `UpdateStrings`, `ComponentStrings`, `ShellStrings`, `WidgetStrings`, `BackupStrings`) |
 | `data/model` | `Topic`, `TopicIcon`, `FeedSource`, `NewsItem`, `TopicNews`, `NewsEdition`, `Topics` (Fassade), Wetter, `AppSettings`, `ReaderSettings` |
 | `data/news` | `Taxonomy` (Kategorien + Unterthemen), `TopicSources` (Quellen eines Themas), `GoogleNews` (URLs, Suchbegriffe, Ausschlüsse, Zeitfenster, Kursseiten), `CountryQuery` (wie Nachrichten ein Land in einer Sprache nennen), `SearchQuery` (Suchanfrage verstehen, ganze Wörter), `SearchRanking` (Relevanz der Treffer), `FeedCatalog` + `Regions`, `RssParser`, `RssDates`, `HtmlText`, `TrendingRepository` + `TrendingTerms` (Suchvorschläge: Google-Trends-RSS des Ausgabe-Landes bei jedem Start, `store/trending.json` zwei Tage; sonst Stichworte der Top-Meldungen) |
 | `data/remote` | `OpenMeteoClient`, `BrightSkyClient` (Warnungen des DWD), `AirQualityClient` (Luftqualität und Pollen), `RssClient` (Feeds lesen, Feed hinter einer Website finden), `GoogleNewsDecoder` (Google-News-Link → Artikel-URL) |
 | `data/local` | `WeatherStore`, `NewsCache` (JSON-Dateien, atomar geschrieben), `ReadHistoryStore` + `ReadHistory`/`StoryIndex`/`HistoryEntry` (gelesen & ausgeblendet), `FavoritesStore` + `Favorites` (Stern, `store/favorites.json`, nie gekürzt) |
 | `data` | `SettingsRepository` (DataStore) + `SettingsOps` (folgen, sortieren, Orte, Suchen) + `SettingsMigration`, `WeatherRepository`, `NewsRepository` |
+| `data/backup` | Sicherung als Datei (siehe oben): `SettingsBackup` (je DataStore-Schlüssel eine Regel, `FIELDS`/`EXCLUDED`), `BackupFormat` (Datei schreiben und prüfen, `BackupPlan`), `Backups` (exportieren, laden; im `AppContainer`) |
 | `data/article` | `ArticleExtractor`, `ArticleCleaner`, `PageSignals` (Bezahlschranke/Cookie-Wand), `ArticleCompleteness` (vollständig oder Anriss), `ArticleRepository`, `ReadabilityStore` (`store/readability.json`, Startliste `KnownWalls`), `ArticlePrefetcher` + `NetworkMeter` + `VerdictStore` (`store/verdicts.json`), `CoverResolver` + `CoverLookup` + `CoverStore` (`store/covers.json`: Titelbilder für Meldungen ohne Bild), `LinkResolver`, `SessionCookies`. Prüfung gegen echte Seiten: `ArticleLiveEvaluation` (`MB_LIVE=1`) |
 | `domain` | `Condition`, `WeatherInsights`, `ClothingAdvisor` (Headline, Kleidung, Warnungen, Notification-Text in jeder Sprache), `SpokenWeather` (dasselbe Wetter als Sätze zum Vorlesen, siehe „Briefing anhören“), `OfficialWarnings` (welche Warnungen des DWD noch gelten, Reihenfolge, Titel, Dauer), `AirIndex` (Stufen des europäischen Luftqualitätsindex, Pollenklassen), `Fmt` |
 | `location` | `LocationFinder` („Mein Standort“) |
@@ -269,7 +290,7 @@ Widget auf dem Startbildschirm (widget/)
 | `ui/today`, `ui/news` | Heute-Seite: Kopf mit dem Knopf „Briefing anhören“ (`TodayTop`; `briefingStart` entscheidet rein und getestet zwischen Vorlesen, „lädt noch“ und „nichts da“), Wetterkarte (`TodayWeather`; aufgeklappt aus `ui/components`: Stundenleiste `HourStrip`, Tagesliste `WeatherDays`, Kacheln `WeatherTiles` mit Luftqualität und Pollen aus `AirTiles`, Kleidung `ClothingCard`, darunter die amtlichen Warnungen `OfficialWarningCards`; die reine Rechnung dahinter in `domain/WeatherOutlook`: Stunden ab jetzt über den Tageswechsel, Kurvenhöhe mit Mindestspanne, Tageszeilen mit gemeinsamer Skala, und in `CurveMath` die Linie ohne Überschwinger), Feed-Leiste mit Suche und Tabs (`FeedChips`, pinnt oben), Glaskarten je Thema aus Listen-Stücken (`FeedCards` = reine Logik, `StoryCards`, `FeedSections`), endlose Listen, „Deine Themen“-Sheet, Vorladen |
 | `ui/discover` | „Themen entdecken“: Kategorie-Kacheln, Kategorie mit Unterthemen und Vorschau, lokale Orte, gefolgte Suchen |
 | `ui/search` | Suche: Feld, letzte Suchen, „Gerade wichtig“, endlose Ergebnisse (Relevanz/Neueste, Alle Sprachen/Nur Ausgabe, „EN“-Marke, mit „nur lesbar“ nur geprüfte: `SearchView`), „Diesem Thema folgen“ |
-| `ui/settings` | Einstellungen als Liste von Kategorien (`SettingsScreen`; `SettingsCategories`: Kategorien, Gruppen, die Zeile mit den aktuellen Werten, Ziele der Querverweise; rein, getestet) und je Kategorie eine eigene Seite (`SettingsCategoryScreen`, hält auch die Dialoge; teilt sich die ViewModels mit der Liste). Bausteine der Zeilen in `SettingsRows` (Auswahl-Zeile, Info-Knopf, Kategorie-Zeile) und `SettingsGlass`. Inhalte: Status, Sprache & Region (App-Sprache, Nachrichten-Region, Nachrichten-Sprache: `EditionLogic`, `LanguageRegion`), lokale Nachrichten, Wecker, Deine Themen (sortieren, eigene), Quellen (oben die Schalter für internationale und englischsprachige Quellen, wo die Ausgabe sie nutzen kann), Feed & Lesen, Vorlesen (`ListenSection`), Darstellung, Orte, Wetterblöcke, App/Updates |
+| `ui/settings` | Einstellungen als Liste von Kategorien (`SettingsScreen`; `SettingsCategories`: Kategorien, Gruppen, die Zeile mit den aktuellen Werten, Ziele der Querverweise; rein, getestet) und je Kategorie eine eigene Seite (`SettingsCategoryScreen`, hält auch die Dialoge; teilt sich die ViewModels mit der Liste). Bausteine der Zeilen in `SettingsRows` (Auswahl-Zeile, Info-Knopf, Kategorie-Zeile) und `SettingsGlass`. Inhalte: Status, Sprache & Region (App-Sprache, Nachrichten-Region, Nachrichten-Sprache: `EditionLogic`, `LanguageRegion`), lokale Nachrichten, Wecker, Deine Themen (sortieren, eigene), Quellen (oben die Schalter für internationale und englischsprachige Quellen, wo die Ausgabe sie nutzen kann), Feed & Lesen, Vorlesen (`ListenSection`), Darstellung, Orte, Wetterblöcke, App/Updates, Sicherung (`BackupCard` mit Vorschau-Dialog, `BackupViewModel`) |
 | `ui/onboarding` | Erster Start: App-Sprache, Nachrichten (Region und Sprache getrennt), Benachrichtigungen, Ort |
 | `ui/theme` | Theme, Akzent-Schemata, Typografie, `Reading` (Serif-Lesestile) |
 | `ui/history` | „Gelesen & ausgeblendet“: `HistoryScreen` + `HistoryViewModel`, `HistoryLogic` (Suche, Filter, Tage – rein, getestet); die Bausteine (`ArchiveRow`, `ArchiveSearchField`, `DayHeading`, `EmptyNote`) nutzt auch `ui/favorites` |

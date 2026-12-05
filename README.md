@@ -30,6 +30,7 @@ Android-App (Kotlin, Jetpack Compose, Material 3), ab **Android 7.0** (API 24). 
 | **Einstellungen** | Hell, Dunkel oder wie das System; Akzentfarben; **Effekte** (automatisch je nach Handy, voll oder sparsam – auch einfache Handys wie ein Galaxy A13 laufen flüssig); Meldungen pro Thema; Zeitraum; Bilder; Vorladen; amtliche Warnungen an oder aus; **Vorlesen** (eine Stimmwahl je Sprache mit Probehören: natürliche Online-Stimmen und die Sprachausgabe des Handys, die ohne Internet liest; „Nur offline vorlesen“; Tempo 0,5×–2×, auch per Chip im Mini-Player, und Tonhöhe; Sprache automatisch oder fest); Wetterblöcke; Orte fürs Wetter; Uhrzeit der Morgen-Benachrichtigung; Akku-Optimierung; Updates. |
 | **Morgen-Benachrichtigung** | Ein exakter Alarm (Standard 6:30) holt Wetter und Nachrichten und zeigt eine Benachrichtigung mit Wetter, Kleidungstipp und den Top-Schlagzeilen – in deiner App-Sprache. |
 | **Widget** | Auf dem Startbildschirm: das Wetter vor deiner Tür (Symbol, Temperatur, Ort und die Zeile der zugeklappten Wetterkarte), die stärkste amtliche Warnung als eine Zeile und die **drei obersten Meldungen** mit ihrer Quelle. Ein Tipp aufs Wetter öffnet „Heute“, ein Tipp auf eine Meldung den Artikel in der App. Das Widget zeigt, was die App schon geladen hat, auch ohne Netz, und frischt sich im Hintergrund etwa alle zwei Stunden auf: ohne Alarm und ohne neue Berechtigung, und Artikel prüft es dabei nur, wo „Artikel vorladen“ es erlaubt. Die Meldungen sind dieselben, die „Briefing anhören“ vorliest: Stummgeschaltete Wörter, abgeschaltete Quellen und „Nur vollständige Artikel“ gelten. Die Größe ziehst du frei; was nicht passt, fällt weg, statt abgeschnitten zu werden. Hell und dunkel wie das Handy, die Texte in deiner App-Sprache. |
+| **Sicherung** | Einstellungen, Themen, Orte, Quellen, stummgeschaltete Wörter und Favoriten als **eine Datei** speichern und wieder laden, etwa auf einem neuen Handy oder nach einer Neuinstallation (Einstellungen → Über & Updates). Wohin die Datei kommt, wählst du im Dateidialog des Systems; die App braucht dafür keine Berechtigung. Vor dem Laden zeigt sie, was in der Datei steht (wann gespeichert, mit welcher Version, wie viele Themen, Orte und Favoriten) und dass die jetzige Einrichtung ersetzt wird. Ein ungültiger Eintrag bleibt, wie er ist, und wird genannt; der Rest lädt. |
 | **Updates in der App** | Die App sieht selbst nach, ob es auf GitHub eine neuere Version gibt, lädt sie herunter, prüft die Signatur und startet die Installation. |
 
 Randlos (Edge-to-Edge), sauber mit **Gesten- und 3-Tasten-Navigation**, inklusive Predictive Back.
@@ -67,6 +68,11 @@ Mehr dazu: [Architektur](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
 Spätere Versionen findet die App selbst (siehe [Updates](#updates)). Wer noch das alte
 „Morgenbriefing“ installiert hat, bekommt Matuta als normales Update, alle
 Einstellungen bleiben erhalten.
+
+**Neues Handy oder neu installiert?** Auf dem alten Handy unter **Einstellungen → Über & Updates →
+„Sicherung speichern“** eine Datei anlegen (z. B. in Downloads) und sie aufs neue Handy bringen, dort
+**„Sicherung laden“**. Einstellungen, Themen, Orte und Favoriten sind dann wieder da; Wetter und
+Meldungen lädt die App frisch.
 
 > Lieber den neuesten Entwicklungsstand? Jeder Build auf `main` legt unter **Actions → Android →
 > Artefakt `matuta-debug-apk`** eine Debug-Version ab. Sie heißt
@@ -244,8 +250,16 @@ sie in den Einstellungen ab.
   Microsoft kann sie jederzeit ändern oder schließen; dann liest die Stimme deines Handys weiter.
   **„Nur offline vorlesen“** in Einstellungen › Vorlesen schaltet das ganz ab: dann verlässt kein
   vorgelesener Text das Handy.
+- **Sicherung:** „Sicherung speichern“ schreibt eine lesbare JSON-Datei dorthin, wo du sie im
+  Dateidialog ablegst, und nirgendwohin sonst. Sie enthält deine Einstellungen mit deinen Orten samt
+  Koordinaten (auch „Vor der Tür“, also etwa deinen Wohnort), deine Themen, Quellen, letzten Suchen,
+  stummgeschalteten Wörter und Favoriten. Wer die Datei hat, kann das lesen: Leg sie nur dort ab,
+  wo du sie haben willst. Nicht darin: zwischengespeicherte Meldungen, Artikel und Wetter, der
+  Verlauf „Gelesen & ausgeblendet“ und der Zustand des Updaters. Schlüssel oder Passwörter gibt es
+  in der App nicht.
 - Es gibt keine Konten, keine Analyse-Dienste, keine Werbung und keine Server des Entwicklers.
-  Einstellungen, gespeicherte Meldungen und Artikel bleiben auf dem Handy.
+  Einstellungen, gespeicherte Meldungen und Artikel bleiben auf dem Handy, außer du speicherst
+  selbst eine Sicherung.
 
 ## Lizenz
 

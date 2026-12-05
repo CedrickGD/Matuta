@@ -15,6 +15,7 @@ import com.cedrickgd.morgenbriefing.data.article.CoverStore
 import com.cedrickgd.morgenbriefing.data.article.LinkResolver
 import com.cedrickgd.morgenbriefing.data.article.ReadabilityStore
 import com.cedrickgd.morgenbriefing.data.article.VerdictStore
+import com.cedrickgd.morgenbriefing.data.backup.Backups
 import com.cedrickgd.morgenbriefing.data.local.NewsCache
 import com.cedrickgd.morgenbriefing.data.local.FavoritesStore
 import com.cedrickgd.morgenbriefing.data.local.ReadHistoryStore
@@ -154,6 +155,9 @@ class AppContainer(context: Context) {
         File(storeDir, "favorites.json"), json, CoroutineScope(SupervisorJob() + Dispatchers.IO),
         resolved = googleNewsDecoder::peek,
     )
+
+    /** Settings and favourites as one backup file and back (Einstellungen → Über & Updates). */
+    internal val backups = Backups(settings, favorites, BuildConfig.VERSION_NAME)
 }
 
 val Context.container: AppContainer

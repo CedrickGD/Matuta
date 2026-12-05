@@ -1,5 +1,8 @@
 package com.cedrickgd.morgenbriefing.ui.settings
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.cedrickgd.morgenbriefing.data.backup.BackupFormat
 import com.cedrickgd.morgenbriefing.data.model.AccentId
 import com.cedrickgd.morgenbriefing.data.model.AppSettings
 import com.cedrickgd.morgenbriefing.data.model.EffectsMode
@@ -40,6 +44,7 @@ import com.cedrickgd.morgenbriefing.data.model.Topics
 import com.cedrickgd.morgenbriefing.data.model.WeatherCard
 import com.cedrickgd.morgenbriefing.data.model.WeatherSnapshot
 import com.cedrickgd.morgenbriefing.i18n.AppLanguage
+import com.cedrickgd.morgenbriefing.i18n.BackupStrings
 import com.cedrickgd.morgenbriefing.i18n.LocalAppLanguage
 import com.cedrickgd.morgenbriefing.i18n.commonStrings
 import com.cedrickgd.morgenbriefing.i18n.listenStrings
@@ -90,6 +95,7 @@ internal fun SettingsCategoryScreen(
     onOpenHistory: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
     updateViewModel: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory),
+    backupViewModel: BackupViewModel = viewModel(factory = BackupViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val placeSearch by viewModel.placeSearch.collectAsStateWithLifecycle()
@@ -102,6 +108,8 @@ internal fun SettingsCategoryScreen(
     val deviceTier by viewModel.deviceTier.collectAsStateWithLifecycle()
     val update by updateViewModel.state.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val backupWork by backupViewModel.work.collectAsStateWithLifecycle()
+    val backupPreview by backupViewModel.preview.collectAsStateWithLifecycle()
 
     val strings = settingsStrings()
     val language = LocalAppLanguage.current
@@ -138,6 +146,26 @@ internal fun SettingsCategoryScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(it.text(latestLanguage)) }
+    }
+    LaunchedEffect(backupViewModel) {
+        backupViewModel.messages.collect { message ->
+            snackbar.showSnackbar(message.text(message.language ?: latestLanguage), duration = if (message.long) SnackbarDuration.Long else SnackbarDuration.Short)
+        }
+    }
+
+    // The backup goes through the system's file picker: no storage permission, the user picks the place.
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupFormat.MIME_TYPE)) { uri ->
+        uri?.let(backupViewModel::save)
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(backupViewModel::open)
+    }
+    fun launchPicker(launch: () -> Unit) {
+        try {
+            launch()
+        } catch (_: ActivityNotFoundException) {
+            scope.launch { snackbar.showSnackbar(BackupStrings.of(latestLanguage).noFilePicker, duration = SnackbarDuration.Long) }
+        }
     }
 
     val current = settings
@@ -325,6 +353,7 @@ internal fun SettingsCategoryScreen(
                             deviceTier = deviceTier,
                             readCount = history.readCount,
                             hiddenCount = history.hiddenCount,
+                            backupWork = backupWork,
                         ),
                         callbacks = BlockCallbacks(
                             onPill = onPill,
@@ -355,6 +384,8 @@ internal fun SettingsCategoryScreen(
                             onDayWindow = viewModel::setDayWindow,
                             update = updateActions,
                             onOpenLink = links::open,
+                            onSaveBackup = { launchPicker { createBackup.launch(backupViewModel.suggestedName()) } },
+                            onLoadBackup = { launchPicker { openBackup.launch(BACKUP_OPEN_TYPES) } },
                         ),
                         listState = listState,
                         topObstruction = topBarPx,
@@ -376,6 +407,10 @@ internal fun SettingsCategoryScreen(
                 .imePadding()
                 .padding(bottom = bottom + 12.dp),
         )
+    }
+
+    backupPreview?.let { plan ->
+        BackupPreviewDialog(plan = plan, onConfirm = backupViewModel::confirm, onDismiss = backupViewModel::dismissPreview)
     }
 
     current ?: return
@@ -527,6 +562,7 @@ private class BlockContent(
     /** Stories in "Gelesen & ausgeblendet". */
     val readCount: Int = 0,
     val hiddenCount: Int = 0,
+    val backupWork: BackupWork = BackupWork.IDLE,
 )
 
 /** Callbacks of the blocks. */
@@ -556,6 +592,8 @@ private class BlockCallbacks(
     val onDayWindow: (Int, Int) -> Unit,
     val update: UpdateCardActions,
     val onOpenLink: (String) -> Unit,
+    val onSaveBackup: () -> Unit,
+    val onLoadBackup: () -> Unit,
 )
 
 /** One card of a category page. */
@@ -671,9 +709,21 @@ private fun SettingsBlock(
             actions = callbacks.update,
             modifier = modifier,
         )
+        SettingsBlocks.BACKUP -> BackupCard(
+            work = content.backupWork,
+            onSave = callbacks.onSaveBackup,
+            onLoad = callbacks.onLoadBackup,
+            modifier = modifier,
+        )
         SettingsBlocks.LINKS -> LinksCard(onOpen = callbacks.onOpenLink, modifier = modifier)
     }
 }
 
 /** Lets the page rise over the pager before a link scrolls it. */
 private const val LINK_SETTLE_MS = 380L
+
+/**
+ * What "Sicherung laden" offers in the file picker: the JSON it saves, and what file managers and
+ * downloads call the same file when they do not know the type.
+ */
+private val BACKUP_OPEN_TYPES = arrayOf(BackupFormat.MIME_TYPE, "text/*", "application/octet-stream")

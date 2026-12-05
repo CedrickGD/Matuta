@@ -29,6 +29,7 @@ internal object SettingsBlocks {
     const val WEATHER_CARDS = "weather-cards"
     const val APP = "app"
     const val UPDATE = "update"
+    const val BACKUP = "backup"
     const val LINKS = "links"
 }
 
@@ -61,8 +62,8 @@ internal enum class SettingsCategory(val blocks: List<String>) {
     /** Light or dark, accent colour, effects. */
     LOOK(listOf(SettingsBlocks.LOOK)),
 
-    /** Version, the updater, credits. */
-    APP(listOf(SettingsBlocks.APP, SettingsBlocks.UPDATE, SettingsBlocks.LINKS)),
+    /** Version, the updater, the backup file, credits. */
+    APP(listOf(SettingsBlocks.APP, SettingsBlocks.UPDATE, SettingsBlocks.BACKUP, SettingsBlocks.LINKS)),
     ;
 
     companion object {

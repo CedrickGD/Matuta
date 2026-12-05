@@ -92,19 +92,41 @@ class FavoritesStore(
         }
     }
 
+    /**
+     * Puts [kept] in place of every favorite (a backup being loaded) and writes them at once.
+     * Entries without a key, a link or a star are left out.
+     * @throws java.io.IOException when the file cannot be written; [state] shows [kept] all the same.
+     */
+    suspend fun replaceAll(kept: List<HistoryEntry>) {
+        warm()
+        synchronized(lock) {
+            pendingWrite?.cancel()
+            entries.clear()
+            kept.filter { it.key.isNotBlank() && it.url.isNotBlank() && it.starred }
+                .sortedBy { it.starredAt }
+                .forEach { entries[it.key] = it }
+            publish()
+        }
+        write()
+    }
+
     /** Writes the favorites now (also what every change schedules). */
     suspend fun save() {
         try {
-            withContext(Dispatchers.IO) {
-                writeLock.withLock {
-                    val payload = synchronized(lock) { json.encodeToString(Snapshot.serializer(), Snapshot(entries = entries.values.toList())) }
-                    JsonFiles.writeAtomically(file, payload)
-                }
-            }
+            write()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Could not save the favorites", e)
+        }
+    }
+
+    private suspend fun write() {
+        withContext(Dispatchers.IO) {
+            writeLock.withLock {
+                val payload = synchronized(lock) { json.encodeToString(Snapshot.serializer(), Snapshot(entries = entries.values.toList())) }
+                JsonFiles.writeAtomically(file, payload)
+            }
         }
     }
 

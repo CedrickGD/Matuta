@@ -131,6 +131,25 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     }
 
     // ---------------------------------------------------------------------------------------
+    // Backup file (data/backup): the stored values as they are, out and back in
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * The stored preferences as they are now, for the backup file.
+     * @throws IOException when the store cannot be read (a backup of the defaults would lie).
+     */
+    internal suspend fun storedPreferences(): Preferences = store.data.first()
+
+    /**
+     * Writes the values of a loaded backup straight into the store, in one atomic edit. The
+     * [settings] flow then emits the result like after any change on the settings page.
+     * @throws IOException if DataStore cannot persist the change.
+     */
+    internal suspend fun editPreferences(block: (MutablePreferences) -> Unit) {
+        store.edit { block(it) }
+    }
+
+    // ---------------------------------------------------------------------------------------
     // Mapping
     // ---------------------------------------------------------------------------------------
 
@@ -336,7 +355,12 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         }
     }
 
-    private object Keys {
+    /**
+     * Every key of the store. A key added here goes into the backup file or onto its list of
+     * keys that stay out ([com.cedrickgd.morgenbriefing.data.backup.SettingsBackup]); a unit test
+     * fails until it does one or the other.
+     */
+    internal object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT = stringPreferencesKey("accent")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
