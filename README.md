@@ -266,6 +266,6 @@ sie in den Einstellungen ab.
 Matuta steht ab Version 3.6.0 unter der **GNU General Public License v3.0** (siehe
 [LICENSE](LICENSE)). Anlass waren die Stimmen auf dem Gerät der Versionen 3.6.0 bis 3.6.2: Sie
 liefen über sherpa-onnx 1.13.8, und dessen Sprachbibliothek enthält espeak-ng, das unter GPL-3.0
-steht. Diese Stimmen und die Bibliothek stecken seit der Version nach 3.6.2 nicht mehr in der
+steht. Diese Stimmen und die Bibliothek stecken seit Version 3.7.0 nicht mehr in der
 App; sie steht weiter unter der GPL-3.0. Der vollständige Quellcode jeder Version liegt in
 diesem Repo.
