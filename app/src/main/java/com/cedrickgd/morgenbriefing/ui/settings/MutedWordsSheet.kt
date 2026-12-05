@@ -79,7 +79,8 @@ internal fun MutedWordsSheet(words: List<String>, onAdd: (String) -> Unit, onRem
     val problem = when {
         full -> null
         tooLong -> strings.rejection(MutedWords.Entry.TooLong)
-        else -> strings.rejection(rejected)
+        // "Steht schon auf der Liste" stops being true when the reader takes that word off the list.
+        else -> strings.rejection(rejected.takeUnless { it is MutedWords.Entry.Duplicate && it.existing !in words })
     }
 
     fun submit() {
