@@ -15,4 +15,14 @@
     <string name="channel_updates_desc">Lets you know when a new version of Matuta is ready</string>
     <string name="channel_listen_name">Read aloud</string>
     <string name="channel_listen_desc">Controls while an article or the briefing is read to you</string>
+    <!-- The home-screen widget in the widget picker, and the words of its preview there. -->
+    <string name="widget_preview_temp" translatable="false">18°</string>
+    <string name="widget_name">Weather and stories</string>
+    <string name="widget_description">The weather outside your door and three stories from your topics.</string>
+    <string name="widget_preview_place">Your place · sunny</string>
+    <string name="widget_preview_summary">12° – 19° · dry</string>
+    <string name="widget_preview_story_1">The newest story from your first topic</string>
+    <string name="widget_preview_story_2">Then one from your second topic</string>
+    <string name="widget_preview_story_3">And one from your third</string>
+    <string name="widget_preview_source">Source</string>
 </resources>

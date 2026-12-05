@@ -29,6 +29,7 @@ Android-App (Kotlin, Jetpack Compose, Material 3), ab **Android 7.0** (API 24). 
 | **Quellen** | Rund 100 geprüfte Feeds von Redaktionen (deutschsprachig: tagesschau, SPIEGEL, DLF, DW, heise, taz, Handelsblatt, Spektrum, Sportschau …; englisch: BBC, Guardian, NPR, CNBC, The Verge, Ars Technica, NASA …) plus Google News je Ausgabe für Unterthemen, Suche und Lokales. Jede Quelle ist einzeln abschaltbar; eigene Feeds und eigene Themen (Name, Icon, Farbe, Feeds oder Suchbegriff) kommen dazu. |
 | **Einstellungen** | Hell, Dunkel oder wie das System; Akzentfarben; **Effekte** (automatisch je nach Handy, voll oder sparsam – auch einfache Handys wie ein Galaxy A13 laufen flüssig); Meldungen pro Thema; Zeitraum; Bilder; Vorladen; amtliche Warnungen an oder aus; **Vorlesen** (eine Stimmwahl je Sprache mit Probehören: natürliche Online-Stimmen und die Sprachausgabe des Handys, die ohne Internet liest; „Nur offline vorlesen“; Tempo 0,5×–2×, auch per Chip im Mini-Player, und Tonhöhe; Sprache automatisch oder fest); Wetterblöcke; Orte fürs Wetter; Uhrzeit der Morgen-Benachrichtigung; Akku-Optimierung; Updates. |
 | **Morgen-Benachrichtigung** | Ein exakter Alarm (Standard 6:30) holt Wetter und Nachrichten und zeigt eine Benachrichtigung mit Wetter, Kleidungstipp und den Top-Schlagzeilen – in deiner App-Sprache. |
+| **Widget** | Auf dem Startbildschirm: das Wetter vor deiner Tür (Symbol, Temperatur, Ort und die Zeile der zugeklappten Wetterkarte), die stärkste amtliche Warnung als eine Zeile und die **drei obersten Meldungen** mit ihrer Quelle. Ein Tipp aufs Wetter öffnet „Heute“, ein Tipp auf eine Meldung den Artikel in der App. Das Widget zeigt, was die App schon geladen hat, auch ohne Netz, und frischt sich im Hintergrund etwa alle zwei Stunden auf: ohne Alarm und ohne neue Berechtigung, und Artikel prüft es dabei nur, wo „Artikel vorladen“ es erlaubt. Die Meldungen sind dieselben, die „Briefing anhören“ vorliest: Stummgeschaltete Wörter, abgeschaltete Quellen und „Nur vollständige Artikel“ gelten. Die Größe ziehst du frei; was nicht passt, fällt weg, statt abgeschnitten zu werden. Hell und dunkel wie das Handy, die Texte in deiner App-Sprache. |
 | **Updates in der App** | Die App sieht selbst nach, ob es auf GitHub eine neuere Version gibt, lädt sie herunter, prüft die Signatur und startet die Installation. |
 
 Randlos (Edge-to-Edge), sauber mit **Gesten- und 3-Tasten-Navigation**, inklusive Predictive Back.
@@ -44,7 +45,8 @@ Beim Öffnen / Herunterziehen / morgens (AlarmManager, exakt)
   │     → zusammengeführt, gleiche Meldungen raus, neueste zuerst
   │     → als JSON im App-Speicher (offline da); am Listenende ältere Zeiträume nachladen
   ├─ Artikel: Seite der Redaktion laden → Lesemodus (nur Text und Bilder) → Cache
-  └─ Benachrichtigung mit Wetter, Kleidung, Schlagzeilen
+  ├─ Benachrichtigung mit Wetter, Kleidung, Schlagzeilen
+  └─ Widget auf dem Startbildschirm: zeigt das Geladene, im Hintergrund alle 2 Stunden frisch (WorkManager)
 ```
 
 Mehr dazu: [Architektur](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)

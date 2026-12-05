@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The home-screen widget (widget/BriefingWidget.kt): 4 x 3 cells by default, resizable both ways
+  as far down as the launcher allows (the Pixel launcher stops at 2 x 2). previewLayout is what
+  Android 12 and later show in the widget picker, previewImage what older versions show.
+  updatePeriodMillis stays 0: the app updates the widget itself when it loads, and WidgetWorker
+  does so in the background; the system never wakes the phone for it.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_root"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="68dp"
+    android:previewImage="@drawable/widget_preview_image"
+    android:previewLayout="@layout/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- The sun of the app's weather symbols, for the widget's preview in the picker. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/widget_preview_sun"
+        android:pathData="M12,12m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0" />
+    <path
+        android:pathData="M19.2,12L21.4,12M4.8,12L2.6,12M12,4.8L12,2.6M12,19.2L12,21.4M17.09,17.09L18.65,18.65M6.91,6.91L5.35,5.35M17.09,6.91L18.65,5.35M6.91,17.09L5.35,18.65"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/widget_preview_ray"
+        android:strokeLineCap="round" />
+</vector>

@@ -11,6 +11,7 @@ import com.cedrickgd.morgenbriefing.data.model.WeatherSnapshot
 import com.cedrickgd.morgenbriefing.domain.SpokenWeather
 import com.cedrickgd.morgenbriefing.i18n.BriefingStrings
 import com.cedrickgd.morgenbriefing.notify.briefingStories
+import com.cedrickgd.morgenbriefing.notify.topStoryFilter
 import com.cedrickgd.morgenbriefing.util.isOlderThan
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -164,11 +165,7 @@ internal object BriefingContent {
                     weather = SpokenWeather.sentences(snapshot, lang, clothingTip = WeatherCard.CLOTHING in settings.weatherCards),
                 )
             }
-        val stories = briefingStories(news, settings, BriefingScript.MAX_STORIES) { item ->
-            !history.isHidden(item) &&
-                !(settings.hideRead && history.isRead(item)) &&
-                (!settings.readableOnly || status(item.id) == ArticleStatus.READABLE)
-        }
+        val stories = briefingStories(news, settings, BriefingScript.MAX_STORIES, topStoryFilter(settings, history, status))
         return BriefingScript.build(intro, stories, editionOf = { ListenLanguages.editionOf(it, settings, settings.edition) }, maxLength = maxLength)
     }
 }

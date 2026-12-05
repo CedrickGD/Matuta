@@ -1,6 +1,7 @@
 package com.cedrickgd.morgenbriefing
 
 import android.app.Application
+import android.content.res.Configuration
 import android.os.StrictMode
 import android.util.Log
 import com.cedrickgd.morgenbriefing.listen.ListenController
@@ -10,6 +11,7 @@ import com.cedrickgd.morgenbriefing.notify.Notifications
 import com.cedrickgd.morgenbriefing.update.UpdateNotifications
 import com.cedrickgd.morgenbriefing.update.UpdateServices
 import com.cedrickgd.morgenbriefing.update.UpdateWorker
+import com.cedrickgd.morgenbriefing.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,11 +56,25 @@ class MorgenbriefingApp : Application() {
                 .collectLatest { (country, language) -> container.trending.load(country, language) }
         }
 
+        // The home-screen widget follows the weather, the stories and the settings while the app runs.
+        WidgetUpdater.observe(this)
+
         scheduleUpdateChecks()
         // Downloaded APKs are useless once their version is installed.
         appScope.launch(Dispatchers.IO) { updates.pruneAfterUpdate() }
         // So are the voices that versions 3.6.0 to 3.6.2 kept on the phone: the folder goes, quietly.
         appScope.launch(Dispatchers.IO) { RetiredVoices.deleteStore(filesDir) }
+    }
+
+    /**
+     * The phone's font size, language or wallpaper colours changed. The widget still shows the
+     * views it was last given, at the old font size and in the old words, so it gets new ones;
+     * nothing is sent when nothing the widget shows changed. Android holds this call back while
+     * the process is cached: then the widget follows the next time the app runs.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        appScope.launch { WidgetUpdater.update(this@MorgenbriefingApp, force = false) }
     }
 
     /** Twice-daily background release check ("update-check", kept if already scheduled). */

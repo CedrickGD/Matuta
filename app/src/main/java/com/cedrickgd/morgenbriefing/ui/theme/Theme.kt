@@ -89,7 +89,8 @@ fun rememberReduceMotion(): Boolean {
 /** Provided by [MorgenbriefingTheme]; `null` outside of it. */
 private val LocalReduceMotion = staticCompositionLocalOf<Boolean?> { null }
 
-private fun resolveColorScheme(context: Context, accent: AccentId, dark: Boolean): ColorScheme =
+/** The scheme for [accent]; also read by the home-screen widget, which colours its source labels with the accent. */
+internal fun resolveColorScheme(context: Context, accent: AccentId, dark: Boolean): ColorScheme =
     if (accent == AccentId.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         // Keep Material You's own (wallpaper-tinted) surfaces as they are.
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

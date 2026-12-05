@@ -1,5 +1,6 @@
 package com.cedrickgd.morgenbriefing.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -11,17 +12,24 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.cedrickgd.morgenbriefing.domain.Condition
 import kotlin.math.PI
 import kotlin.math.cos
@@ -109,6 +117,20 @@ internal fun WeatherSymbol(
                 onDrawBehind { drawSymbol(parts, ink, u) }
             },
     )
+}
+
+/**
+ * The symbol as a bitmap, [sizePx] square, for a surface Compose does not draw (the home-screen
+ * widget). [dark] picks the inks for a dark ground.
+ */
+internal fun weatherSymbolBitmap(condition: Condition, isDay: Boolean, sizePx: Int, dark: Boolean): Bitmap {
+    val image = ImageBitmap(sizePx, sizePx)
+    val parts = SymbolParts.of(condition, isDay)
+    val size = Size(sizePx.toFloat(), sizePx.toFloat())
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
+        drawSymbol(parts, if (dark) DarkInk else LightInk, sizePx / 24f)
+    }
+    return image.asAndroidBitmap()
 }
 
 /** What a symbol is made of; every condition maps to one combination. */

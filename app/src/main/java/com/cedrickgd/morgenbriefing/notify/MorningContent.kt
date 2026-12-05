@@ -1,6 +1,7 @@
 package com.cedrickgd.morgenbriefing.notify
 
 import android.util.Log
+import com.cedrickgd.morgenbriefing.data.local.ReadHistory
 import com.cedrickgd.morgenbriefing.data.model.AppSettings
 import com.cedrickgd.morgenbriefing.data.model.ArticleStatus
 import com.cedrickgd.morgenbriefing.data.model.NewsItem
@@ -70,6 +71,21 @@ internal fun briefingStories(
         round++
     }
     return picked
+}
+
+/**
+ * What "Briefing anhören" and the home-screen widget pass over in [briefingStories]: a story the
+ * user hid, one already read while "Gelesene Artikel ausblenden" is on, and, with "nur
+ * vollständige Artikel", one not verified complete ([status]; nothing is checked here). Pure.
+ */
+internal fun topStoryFilter(
+    settings: AppSettings,
+    history: ReadHistory,
+    status: (String) -> ArticleStatus,
+): (NewsItem) -> Boolean = { item ->
+    !history.isHidden(item) &&
+        !(settings.hideRead && history.isRead(item)) &&
+        (!settings.readableOnly || status(item.id) == ArticleStatus.READABLE)
 }
 
 /** Candidates checked per topic for a verified headline (the newest, else the next ones). */

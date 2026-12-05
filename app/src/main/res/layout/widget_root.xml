@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The home-screen widget's frame. WidgetViews fills widget_content row by row; before the first
+  update the frame stands empty. android:id/background is the view Android 12 and later round.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface">
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_wash_sun"
+        android:orientation="vertical"
+        android:padding="6dp" />
+</FrameLayout>

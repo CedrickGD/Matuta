@@ -8,4 +8,12 @@
     <string name="channel_updates_desc">Te avisa cuando hay una nueva versión de Matuta lista</string>
     <string name="channel_listen_name">Lectura en voz alta</string>
     <string name="channel_listen_desc">Controles mientras se lee un artículo o el briefing</string>
+    <string name="widget_name">Tiempo y noticias</string>
+    <string name="widget_description">El tiempo en tu puerta y tres noticias de tus temas.</string>
+    <string name="widget_preview_place">Tu lugar · soleado</string>
+    <string name="widget_preview_summary">12° – 19° · seco</string>
+    <string name="widget_preview_story_1">La última noticia de tu primer tema</string>
+    <string name="widget_preview_story_2">Después, una de tu segundo tema</string>
+    <string name="widget_preview_story_3">Y una del tercero</string>
+    <string name="widget_preview_source">Fuente</string>
 </resources>

@@ -8,4 +8,12 @@
     <string name="channel_updates_desc">Te prévient quand une nouvelle version de Matuta est prête</string>
     <string name="channel_listen_name">Lecture à voix haute</string>
     <string name="channel_listen_desc">Commandes pendant la lecture d\'un article ou du briefing</string>
+    <string name="widget_name">Météo et articles</string>
+    <string name="widget_description">La météo devant ta porte et trois articles de tes thèmes.</string>
+    <string name="widget_preview_place">Ta ville · ensoleillé</string>
+    <string name="widget_preview_summary">12° – 19° · sec</string>
+    <string name="widget_preview_story_1">Le dernier article de ton premier thème</string>
+    <string name="widget_preview_story_2">Puis un de ton deuxième thème</string>
+    <string name="widget_preview_story_3">Et un du troisième</string>
+    <string name="widget_preview_source">Source</string>
 </resources>

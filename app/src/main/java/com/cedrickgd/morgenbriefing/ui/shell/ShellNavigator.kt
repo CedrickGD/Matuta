@@ -12,6 +12,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import com.cedrickgd.morgenbriefing.data.model.NewsItem
+import com.cedrickgd.morgenbriefing.data.model.TopicNews
 import com.cedrickgd.morgenbriefing.ui.nav.ArticleHandoff
 import com.cedrickgd.morgenbriefing.ui.nav.ArticleRoute
 import com.cedrickgd.morgenbriefing.ui.nav.DiscoverRoute
@@ -30,6 +31,20 @@ import kotlinx.coroutines.launch
  */
 @Immutable
 data class PageRequest(val page: MainPage, val id: Long)
+
+/**
+ * A request to open one story, from a headline tapped on the home-screen widget (`AppLinks`).
+ * It names the story by its id, never by a link: the activity is exported, and an intent from
+ * outside must not be able to send the reader to an address of its choosing. [id] keeps two
+ * identical requests in a row distinct.
+ */
+@Immutable
+data class StoryRequest(val itemId: String, val topicId: String?, val id: Long) {
+    /** The story among [topics] as the feed holds them; its own topic is looked at first. */
+    fun find(topics: Map<String, TopicNews>): NewsItem? =
+        topicId?.let { topics[it] }?.items?.firstOrNull { it.id == itemId }
+            ?: topics.values.firstNotNullOfOrNull { news -> news.items.firstOrNull { it.id == itemId } }
+}
 
 /** Spring for programmatic page changes (indicator tap, back, links) – docs/DESIGN.md §6. */
 internal val PageSpring: AnimationSpec<Float> = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
@@ -163,6 +178,24 @@ class ShellNavigator internal constructor(
         val top = navController.currentBackStackEntry ?: return
         if (top.destination.hasRoute<ArticleRoute>() && top.toRoute<ArticleRoute>().url == url) return
         navController.navigate(ArticleRoute(url = url))
+    }
+
+    /**
+     * Opens [item] for a tap that came from outside the app (the home-screen widget), over
+     * whatever is open: the reader, unless it already shows this story, or the browser when the
+     * user reads articles there (the story then counts as read, as in [openArticle]).
+     */
+    fun openStory(item: NewsItem) {
+        if (!readInApp()) {
+            openInBrowser(item.url)
+            onReadInBrowser(item)
+            return
+        }
+        val top = navController.currentBackStackEntry ?: return
+        if (top.destination.hasRoute<ArticleRoute>() && top.toRoute<ArticleRoute>().url == item.url) return
+        chrome.show()
+        ArticleHandoff.put(item)
+        navController.navigate(ArticleRoute(url = item.url, itemId = item.id, topicId = item.topicId))
     }
 
     /** Handles a [PageRequest] (always lands on the page; "Heute" also scrolls to the top). */

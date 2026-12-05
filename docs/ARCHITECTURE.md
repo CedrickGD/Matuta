@@ -77,6 +77,12 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
   ArticlePrefetcher vorab – 3 parallel (mit sparsamen Effekten 2, geparst auf zwei Threads
   niedriger Priorität), auch mobil, offline nichts (Hinweis, später weiter).
   Die Morgen-Benachrichtigung prüft je Thema die neuesten Kandidaten (höchstens 20 s).
+
+Widget auf dem Startbildschirm (widget/)
+  WidgetUpdater ── liest WeatherStore, NewsCache, Einstellungen, Verlauf, Urteile (kein Abruf)
+     → WidgetContents (was) → WidgetFit (was passt) → WidgetViews (RemoteViews) → Launcher
+  Auslöser: jede Änderung in der laufenden App · Widget platziert, Größe geändert, Neustart ·
+     WidgetWorker alle 2 Std. (lädt, was älter als 1 Std. ist: Wetter und die ersten 5 Themen)
 ```
 
 * **Sprachen**: die Oberfläche spricht `AppLanguage` (DE, EN, FR, ES, IT; Standard: wie das
@@ -244,7 +250,7 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
 
 | Paket | Inhalt |
 |---|---|
-| `i18n` | `AppLanguage`, `LocalAppLanguage` und alle Texte (`CommonStrings`, `TopicStrings`, `FeedStrings`, `HistoryStrings`, `DiscoverStrings`, `SearchStrings`, `ReaderStrings`, `SettingsStrings`, `SourcesStrings`, `RegionStrings`, `OnboardingStrings`, `WeatherStrings`, `ClothingStrings`, `FormatStrings`, `NotifyStrings`, `AlertStrings`, `AirStrings`, `ListenStrings`, `BriefingStrings`, `UpdateStrings`, `ComponentStrings`, `ShellStrings`) |
+| `i18n` | `AppLanguage`, `LocalAppLanguage` und alle Texte (`CommonStrings`, `TopicStrings`, `FeedStrings`, `HistoryStrings`, `DiscoverStrings`, `SearchStrings`, `ReaderStrings`, `SettingsStrings`, `SourcesStrings`, `RegionStrings`, `OnboardingStrings`, `WeatherStrings`, `ClothingStrings`, `FormatStrings`, `NotifyStrings`, `AlertStrings`, `AirStrings`, `ListenStrings`, `BriefingStrings`, `UpdateStrings`, `ComponentStrings`, `ShellStrings`, `WidgetStrings`) |
 | `data/model` | `Topic`, `TopicIcon`, `FeedSource`, `NewsItem`, `TopicNews`, `NewsEdition`, `Topics` (Fassade), Wetter, `AppSettings`, `ReaderSettings` |
 | `data/news` | `Taxonomy` (Kategorien + Unterthemen), `TopicSources` (Quellen eines Themas), `GoogleNews` (URLs, Suchbegriffe, Ausschlüsse, Zeitfenster, Kursseiten), `CountryQuery` (wie Nachrichten ein Land in einer Sprache nennen), `SearchQuery` (Suchanfrage verstehen, ganze Wörter), `SearchRanking` (Relevanz der Treffer), `FeedCatalog` + `Regions`, `RssParser`, `RssDates`, `HtmlText`, `TrendingRepository` + `TrendingTerms` (Suchvorschläge: Google-Trends-RSS des Ausgabe-Landes bei jedem Start, `store/trending.json` zwei Tage; sonst Stichworte der Top-Meldungen) |
 | `data/remote` | `OpenMeteoClient`, `BrightSkyClient` (Warnungen des DWD), `AirQualityClient` (Luftqualität und Pollen), `RssClient` (Feeds lesen, Feed hinter einer Website finden), `GoogleNewsDecoder` (Google-News-Link → Artikel-URL) |
@@ -254,6 +260,7 @@ Titelbilder (Meldungen ohne Bild im Feed: alle von Google News)
 | `domain` | `Condition`, `WeatherInsights`, `ClothingAdvisor` (Headline, Kleidung, Warnungen, Notification-Text in jeder Sprache), `SpokenWeather` (dasselbe Wetter als Sätze zum Vorlesen, siehe „Briefing anhören“), `OfficialWarnings` (welche Warnungen des DWD noch gelten, Reihenfolge, Titel, Dauer), `AirIndex` (Stufen des europäischen Luftqualitätsindex, Pollenklassen), `Fmt` |
 | `location` | `LocationFinder` („Mein Standort“) |
 | `notify` | `AlarmScheduler`, `MorningAlarmReceiver`, `SystemEventsReceiver`, `MorningWorker`, `Notifications` |
+| `widget` | Widget auf dem Startbildschirm (siehe unten): `BriefingWidget` (Provider), `WidgetContents` (was es zeigt), `WidgetFit` (was in eine Größe passt), `WidgetViews` (`RemoteViews`), `WidgetUpdater` (wann es neu zeichnet), `WidgetWorker` mit `WidgetRefresh` (Auffrischen im Hintergrund) |
 | `update` | In-App-Updater: `UpdateChecker`, `ApkDownloader`, `ApkVerifier`, `ApkInstaller`, `UpdateWorker` |
 | `perf` | Geräteklasse und Effekte: `DeviceTiers` (LOW/FULL, rein, getestet), `DeviceProbe` (Speicher, Low-RAM, schnellster Kern aus sysfs, Energiesparmodus), `Effects` (FULL/LIGHT aus Einstellung × Klasse), `Performance` (prozessweit im `AppContainer`), `BackgroundWork` (2 Parse-Threads niedriger Priorität) |
 | `listen` | „Zuhören“: zwei Arten Stimme (siehe unten: Online und die Sprachausgabe des Handys), Mini-Player mit Tempo-Chip, Audio-Fokus, „Briefing anhören“ und die Wiedergabe im Hintergrund (`ListenPlaybackService`, beides unten). „Vorlesen“ (`AppSettings.listen`: Stimme je Sprache als `online:<Name>` oder Name einer Engine-Stimme, „Nur offline“, Vorliebe weiblich/männlich, Tempo, Tonhöhe, feste Sprache, Engine). `VoiceRoutes` (rein, getestet) entscheidet, wer liest und wer übernimmt; `VoicePicker` (rein, getestet) baut die eine Stimmwahl der Einstellungen. Für die Sprachausgabe des Handys: `VoiceCatalog` macht aus `getVoices()` Listeneinträge („Stimme 1 · weiblich · offline“, lokal/online einmal, nicht installierte gezählt), `VoiceGenders` nennt ein Geschlecht nur, wenn die Stimme es verrät (Wort „female“/„male“, Samsung `SMTf…`/`SMTm…`, Tabelle der Google-Codes), `VoiceChoice` wählt: gewählt → Vorliebe → beste Offline-Stimme → Engine-Standard. Der `ListenController` setzt Stimme, Tempo und Tonhöhe vor jedem Vorlesen; Änderungen mitten im Artikel und „Weiter“ nach einer Pause setzen am Satzanfang neu an. |
@@ -391,6 +398,55 @@ in den Hintergrund ging, und lief bei ausgeschaltetem Bildschirm nur, solange de
 Kein DI-Framework: `AppContainer` (ein Objekt pro Prozess) wird über `context.container`
 erreicht, Vorlesen über `context.listen`. ViewModels über `viewModelFactory { initializer { … } }`.
 
+### Widget auf dem Startbildschirm (`widget/`)
+
+Ein klassischer `AppWidgetProvider` mit `RemoteViews`, ohne neue Bibliothek und ohne neue
+Berechtigung. Das Widget lädt nichts selbst: Es zeigt, was die App hält.
+
+* `WidgetContents.build` (rein, getestet) macht aus Wetter-Snapshot, Feed, Einstellungen, Verlauf
+  und Artikel-Urteilen den Inhalt in der App-Sprache: das Wetter in den Worten der zugeklappten
+  Karte (`weatherPlaceLine`, `weatherSummaryLine`), die stärkste aktive Warnung
+  (`OfficialWarnings.active`, nur mit `AppSettings.officialWarnings`) und drei Meldungen. Die
+  Auswahl ist die von „Briefing anhören“ (`briefingStories` mit `topStoryFilter`, den sich beide
+  teilen): Stummgeschaltete Wörter, abgeschaltete Quellen, Ausgeblendetes, „Gelesene Artikel
+  ausblenden“ und „Nur vollständige Artikel“ gelten. Wetter gilt bis 3 Stunden als aktuell, bis
+  12 Stunden steht die Uhrzeit dabei, danach bleibt es weg; die Zeile zum Tagesfenster entfällt,
+  sobald dessen Tag vorbei ist. Ohne Wetter und ohne Meldungen: der Leerzustand.
+* `WidgetFit.plan` (rein, getestet) zählt in dp und mit der Schriftgröße des Handys, was in eine
+  Größe passt: Schlagzeilen fallen von unten weg, bevor eine Zeile abgeschnitten würde, die
+  Warnzeile kommt vor ihnen, schmal steht die Temperatur über ihren Zeilen. Die Höhen dort sind
+  die der Layouts `res/layout/widget_*.xml`; ein Test prüft über alle Größen und Schriftgrößen,
+  dass das Geplante in die Fläche passt.
+* `WidgetViews.build` baut die `RemoteViews`: ab Android 12 eine je Größe, die der Launcher nennt
+  (`OPTION_APPWIDGET_SIZES`), davor eine für Hoch- und eine für Querformat. Hell und dunkel
+  stecken beide im Layout, das Thema des Handys wählt (`res/values/widget.xml`, `values-night`);
+  was die App färbt (das Wettersymbol als Bitmap aus `drawSymbol`, die Quelle in der
+  Akzentfarbe), gibt es dafür doppelt. Textgrößen gehen in dp hinaus, umgerechnet zur
+  Schriftgröße des Moments: Der Launcher behält die Views und zeichnet sie nach einer Änderung
+  der Schriftgröße neu; in sp würde der Text dann über das Gezählte wachsen. So bleibt alles
+  passend, bis die App neue Views schickt.
+* **Tipps**: unveränderliche `PendingIntent`s auf `MainActivity`, Code 550 (Wetter, öffnet
+  „Heute“) und 551 bis 553 (je Schlagzeile); 540 hält schon die Update-Benachrichtigung. Eine Schlagzeile nennt nur die Id der Meldung und
+  ihr Thema (`AppLinks.EXTRA_OPEN_STORY`), nie eine Adresse: `AppRoot` sucht sie im Feed und
+  öffnet sie über `ShellNavigator.openStory` wie ein Tipp in der Liste (im Leser; ist „Artikel in
+  der App lesen“ aus, im Browser); gibt es sie nicht mehr, bleibt es bei „Heute“.
+* **Aktualisierung**: `WidgetUpdater.observe` (aus `MorgenbriefingApp`) schickt 1,5 s nach einer
+  Änderung von Wetter, Meldungen, Einstellungen, Verlauf oder Urteilen neue Views (was in dieser
+  Zeit nachkommt, geht mit; ein Strom von Urteilen beim Vorladen schiebt es nicht auf), aber nur,
+  wenn sich das Gezeigte geändert hat; ebenso nach `onConfigurationChanged` (Schriftgröße, Sprache des
+  Handys). Der Provider meldet sich beim Platzieren, bei neuer Größe und nach einem Neustart.
+  `WidgetWorker` (eindeutige periodische Arbeit `widget-refresh`, alle 2 Stunden, nicht bei
+  schwachem Akku, endet mit dem letzten Widget) lädt Wetter und die ersten fünf Themen neu, wenn
+  sie älter als eine Stunde sind, das Handy online und die App eingerichtet ist (`WidgetRefresh`,
+  rein, getestet), und zeichnet auch offline neu, damit altes Wetter als alt dasteht und eine
+  abgelaufene Warnung verschwindet. Artikel prüft er nur, wo „Artikel vorladen“ das Laden im
+  Voraus erlaubt (aus: nie; „nur im WLAN“: nur dort), höchstens 20 s. `updatePeriodMillis` ist 0,
+  einen Alarm gibt es nicht.
+* **Widget-Auswahl**: `previewLayout` ab Android 12, davor `previewImage` je Sprache
+  (`drawable-nodpi`, `drawable-de-nodpi` und so weiter). Name und Beschreibung sind
+  Android-Ressourcen in fünf Sprachen und folgen dem Handy; alles im Widget selbst folgt der
+  App-Sprache (`i18n/WidgetStrings`).
+
 ## Plattform-Regeln
 
 * **minSdk 24 (Android 7.0)**, target/compile 36. `java.time` via Core-Library-Desugaring.
@@ -428,6 +484,8 @@ erreicht, Vorlesen über `context.listen`. ViewModels über `viewModelFactory { 
 * **Vorlesen im Hintergrund**: Vordergrund-Service `mediaPlayback` mit
   `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (ab Android 14 nötig); er startet nur aus der sichtbaren App
   heraus (ein Tipp auf „Briefing anhören“ oder „Zuhören“) und endet mit dem Vorlesen.
+* **Widget**: `AppWidgetProvider` mit `RemoteViews`, Empfänger nicht exportiert, kein Alarm, keine
+  neue Berechtigung; im Hintergrund nur WorkManager (alle 2 Stunden, nicht bei schwachem Akku).
 * Exakter Alarm: `setExactAndAllowWhileIdle`; ohne Berechtigung Fallback `setAndAllowWhileIdle`.
   Neu planen bei Boot, Update, Zeit-/Zeitzonenwechsel und nach jedem Auslösen.
 * Samsung-Akku-Optimierung: die Einstellungen führen zu „Nicht eingeschränkt“.

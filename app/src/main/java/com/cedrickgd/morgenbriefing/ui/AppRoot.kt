@@ -60,6 +60,7 @@ import com.cedrickgd.morgenbriefing.ui.shell.MainPage
 import com.cedrickgd.morgenbriefing.ui.shell.PageRequest
 import com.cedrickgd.morgenbriefing.ui.shell.SettingsLink
 import com.cedrickgd.morgenbriefing.ui.shell.ShellNavigator
+import com.cedrickgd.morgenbriefing.ui.shell.StoryRequest
 import com.cedrickgd.morgenbriefing.ui.shell.rememberShellInsets
 import com.cedrickgd.morgenbriefing.ui.theme.MorgenbriefingTheme
 import com.cedrickgd.morgenbriefing.ui.today.TodayUiState
@@ -88,6 +89,8 @@ private val DarkNavScrim = Color.argb(0xB3, 0x15, 0x14, 0x12)
  * @param initialPage the page the pager opens on in a fresh activity (notification links).
  * @param pageRequest a page to show now (notification tap while the app is open); reported
  *   back through [onPageRequestHandled] once it has been acted on.
+ * @param storyRequest a story to open now (a headline tapped on the home-screen widget);
+ *   reported back through [onStoryRequestHandled] once it has been acted on.
  * @param onReady called once the stored settings and the device tier are known, so the splash
  *   screen can hide without flashing the wrong theme or the wrong glass.
  */
@@ -96,6 +99,8 @@ fun AppRoot(
     initialPage: MainPage = MainPage.Start,
     pageRequest: PageRequest? = null,
     onPageRequestHandled: (PageRequest) -> Unit = {},
+    storyRequest: StoryRequest? = null,
+    onStoryRequestHandled: (StoryRequest) -> Unit = {},
     onReady: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -142,6 +147,9 @@ fun AppRoot(
                     initialPage = initialPage,
                     pageRequest = pageRequest,
                     onPageRequestHandled = onPageRequestHandled,
+                    // Held back until the settings are read: they say whether the reader opens.
+                    storyRequest = storyRequest.takeIf { loaded != null },
+                    onStoryRequestHandled = onStoryRequestHandled,
                     readInApp = settings.readInApp,
                 )
             }
@@ -154,6 +162,8 @@ private fun AppShell(
     initialPage: MainPage,
     pageRequest: PageRequest?,
     onPageRequestHandled: (PageRequest) -> Unit,
+    storyRequest: StoryRequest?,
+    onStoryRequestHandled: (StoryRequest) -> Unit,
     readInApp: Boolean,
 ) {
     // One TodayViewModel for the activity: the Today page and the sky share its weather.
@@ -169,7 +179,8 @@ private fun AppShell(
     var openTodaySignal by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val links = rememberLinkActions()
-    val history = LocalContext.current.container.history
+    val container = LocalContext.current.container
+    val history = container.history
     // The navigator outlives recompositions; it reads the newest setting and link actions.
     val readsInApp by rememberUpdatedState(readInApp)
     val currentLinks by rememberUpdatedState(links)
@@ -197,6 +208,17 @@ private fun AppShell(
         val request = pageRequest ?: return@LaunchedEffect
         navigator.handle(request)
         latestHandled(request)
+    }
+
+    // A headline tapped on the home-screen widget: its story opens as a tap in the feed opens it.
+    // A story the feed no longer holds leads to "Heute" instead.
+    val latestStoryHandled by rememberUpdatedState(onStoryRequestHandled)
+    LaunchedEffect(storyRequest) {
+        val request = storyRequest ?: return@LaunchedEffect
+        container.news.warm()
+        val item = request.find(container.news.state.value.topics)
+        if (item != null) navigator.openStory(item) else navigator.showPage(MainPage.TODAY, scrollTodayToTop = true)
+        latestStoryHandled(request)
     }
 
     val sky by rememberSkyMood(todayViewModel)

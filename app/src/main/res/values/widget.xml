@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The home-screen widget's colours and measures (docs/DESIGN.md §10). The launcher draws the
+  widget from these resources, so light and dark follow the phone: values-night holds the dark
+  set. Colours that depend on the app's settings (the accent) are set from code.
+-->
+<resources>
+    <!-- Below Android 12 the widget rounds itself, like the app's cards; from 12 on values-v31 takes the system's radius. -->
+    <dimen name="widget_radius">28dp</dimen>
+    <!-- A row's own corners: the frame's radius less the frame's padding. -->
+    <dimen name="widget_row_radius">22dp</dimen>
+
+    <!--
+      Text sizes. The layouts name them; WidgetViews sets them once more in dp, at the font size
+      its rows were counted for, so a widget the launcher redraws after the phone's font size
+      changed keeps its fit until the app sends new views.
+    -->
+    <dimen name="widget_text_temp">34sp</dimen>
+    <dimen name="widget_text_temp_narrow">30sp</dimen>
+    <dimen name="widget_text_place">14sp</dimen>
+    <dimen name="widget_text_line">13sp</dimen>
+    <dimen name="widget_text_headline">15sp</dimen>
+    <dimen name="widget_text_source">12sp</dimen>
+    <dimen name="widget_text_empty_title">17sp</dimen>
+
+    <!-- 0 = visible, 2 = gone: what is coloured in code exists twice, and the theme picks one. -->
+    <integer name="widget_day_visibility">0</integer>
+    <integer name="widget_night_visibility">2</integer>
+
+    <color name="widget_surface">#FCFCFB</color>
+    <color name="widget_edge">#E4E3DC</color>
+    <color name="widget_on_surface">#2E2C27</color>
+    <color name="widget_on_surface_variant">#5F5E57</color>
+    <color name="widget_hairline">#E4E3DC</color>
+    <color name="widget_ripple">#1F2E2C27</color>
+
+    <!-- The sky behind the weather: a wash at the top that fades out before the headlines. -->
+    <color name="widget_wash_sun">#8CFBD9A0</color>
+    <color name="widget_wash_sun_end">#00FBD9A0</color>
+    <color name="widget_wash_cloud">#99D3DDE9</color>
+    <color name="widget_wash_cloud_end">#00D3DDE9</color>
+    <color name="widget_wash_rain">#8CBBD2F0</color>
+    <color name="widget_wash_rain_end">#00BBD2F0</color>
+    <color name="widget_wash_night">#80C9CCEE</color>
+    <color name="widget_wash_night_end">#00C9CCEE</color>
+
+    <!-- The DWD's four levels, as on "Heute" (ScaleLight in ui/components/WeatherTiles.kt). -->
+    <color name="widget_level_1">#B89400</color>
+    <color name="widget_level_2">#D06A12</color>
+    <color name="widget_level_3">#C63A2E</color>
+    <color name="widget_level_4">#8A44C2</color>
+
+    <color name="widget_preview_sun">#F5A90F</color>
+    <color name="widget_preview_ray">#DB8A00</color>
+    <color name="widget_preview_accent">#A8502F</color>
+</resources>

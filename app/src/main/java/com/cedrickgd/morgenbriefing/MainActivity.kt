@@ -17,6 +17,7 @@ import com.cedrickgd.morgenbriefing.ui.components.withLocale
 import com.cedrickgd.morgenbriefing.ui.shell.AppLinks
 import com.cedrickgd.morgenbriefing.ui.shell.MainPage
 import com.cedrickgd.morgenbriefing.ui.shell.PageRequest
+import com.cedrickgd.morgenbriefing.ui.shell.StoryRequest
 import java.util.Locale
 
 /**
@@ -29,6 +30,9 @@ import java.util.Locale
  *   to the top). An intent without the extra (the launcher icon) changes nothing: the user
  *   comes back to exactly where they were, like from Recents.
  *
+ * A headline tapped on the home-screen widget carries [AppLinks.EXTRA_OPEN_STORY] as well: that
+ * story opens over whatever is on screen, on a fresh start and while the app is open.
+ *
  * Its resources speak the app's interface language ([AppLocaleHost], set by the composition
  * root): Material's built-in texts in dialogs and sheets – which read the activity's resources –
  * follow the chosen language, not the phone's.
@@ -38,6 +42,9 @@ class MainActivity : ComponentActivity(), AppLocaleHost {
     /** Latest unhandled request from [onNewIntent]; cleared by the shell once acted on. */
     private var pageRequest by mutableStateOf<PageRequest?>(null)
     private var nextRequestId = 0L
+
+    /** Latest unhandled story to open (the widget); cleared by the shell once acted on. */
+    private var storyRequest by mutableStateOf<StoryRequest?>(null)
 
     /** Set once the settings are loaded; read by the splash screen on the UI thread. */
     @Volatile
@@ -84,12 +91,15 @@ class MainActivity : ComponentActivity(), AppLocaleHost {
 
         // After a recreation the pager restores its own page; the old intent is history.
         val initialPage = if (savedInstanceState == null) intent.requestedPage() else MainPage.Start
+        if (savedInstanceState == null) storyRequest = intent.requestedStory()
 
         setContent {
             AppRoot(
                 initialPage = initialPage,
                 pageRequest = pageRequest,
                 onPageRequestHandled = { handled -> if (pageRequest == handled) pageRequest = null },
+                storyRequest = storyRequest,
+                onStoryRequestHandled = { handled -> if (storyRequest == handled) storyRequest = null },
                 onReady = { contentReady = true },
             )
         }
@@ -98,6 +108,11 @@ class MainActivity : ComponentActivity(), AppLocaleHost {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // A headline of the widget: the story opens over whatever is on screen, no page changes.
+        intent.requestedStory()?.let { story ->
+            storyRequest = story
+            return
+        }
         // The launcher icon delivers the same MAIN/LAUNCHER intent as a notification would, but
         // without the extra: only an explicit page request navigates.
         val page = MainPage.requestedBy(intent.openPageLink()) ?: return
@@ -110,6 +125,17 @@ class MainActivity : ComponentActivity(), AppLocaleHost {
     /** [AppLinks.EXTRA_OPEN_PAGE] of this intent; null when missing or unreadable. */
     private fun Intent?.openPageLink(): String? =
         runCatching { this?.getStringExtra(AppLinks.EXTRA_OPEN_PAGE) }.getOrNull()
+
+    /**
+     * The story an intent asks for, null when it names none. An intent the system replays from
+     * Recents is history: the app opens, the story it once led to does not open again.
+     */
+    private fun Intent?.requestedStory(): StoryRequest? {
+        if (this == null || flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val itemId = runCatching { getStringExtra(AppLinks.EXTRA_OPEN_STORY) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val topicId = runCatching { getStringExtra(AppLinks.EXTRA_OPEN_STORY_TOPIC) }.getOrNull()
+        return StoryRequest(itemId, topicId, id = ++nextRequestId)
+    }
 
     private companion object {
         const val MAX_SPLASH_MS = 1_200L

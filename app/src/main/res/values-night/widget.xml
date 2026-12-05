@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <integer name="widget_day_visibility">2</integer>
+    <integer name="widget_night_visibility">0</integer>
+
+    <!-- A raised night tone, as the app's dark glass. -->
+    <color name="widget_surface">#262E44</color>
+    <color name="widget_edge">#3B4460</color>
+    <color name="widget_on_surface">#E9EBF2</color>
+    <!-- A step lighter than the app's onSurfaceVariant, which falls under 4.5:1 on the sun wash. -->
+    <color name="widget_on_surface_variant">#BDC2D0</color>
+    <color name="widget_hairline">#3A435B</color>
+    <color name="widget_ripple">#29E9EBF2</color>
+
+    <color name="widget_wash_sun">#38E3A458</color>
+    <color name="widget_wash_sun_end">#00E3A458</color>
+    <color name="widget_wash_cloud">#2EA9B4C6</color>
+    <color name="widget_wash_cloud_end">#00A9B4C6</color>
+    <color name="widget_wash_rain">#454C7BCB</color>
+    <color name="widget_wash_rain_end">#004C7BCB</color>
+    <color name="widget_wash_night">#59161B33</color>
+    <color name="widget_wash_night_end">#00161B33</color>
+
+    <!-- ScaleDark in ui/components/WeatherTiles.kt. -->
+    <color name="widget_level_1">#F2D35B</color>
+    <color name="widget_level_2">#FFA45C</color>
+    <color name="widget_level_3">#FF7468</color>
+    <color name="widget_level_4">#C08BF0</color>
+
+    <color name="widget_preview_sun">#FFC94D</color>
+    <color name="widget_preview_ray">#FFB938</color>
+    <color name="widget_preview_accent">#FFB59B</color>
+</resources>

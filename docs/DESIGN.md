@@ -548,3 +548,43 @@ Der Look ist auf jedem Handy derselbe – Himmel, Glas, Serifen, Farben. Was ein
 Beim Scrollen hält die Aurora in beiden Stufen still; „Animationen entfernen“ macht in beiden
 alles statisch. **Automatisch** (Standard) wählt nach Geräteklasse (Architektur:
 Plattform-Regeln) und Energiesparmodus; Volle Effekte und Sparsam gelten unabhängig davon.
+
+## 10. Widget auf dem Startbildschirm
+
+Das Widget ist die zugeklappte Wetterkarte von „Heute“ mit drei Schlagzeilen darunter: zum
+Hinsehen, nicht zum Bedienen. Der Launcher zeichnet es, nicht die App. Echtes Glas und einen
+bewegten Himmel gibt es dort nicht, also übersetzt das Widget die Sprache in das, was
+`RemoteViews` kann.
+
+* **Fläche**: deckend, damit die Schrift auf jedem Hintergrundbild lesbar bleibt (hell `#FCFCFB`,
+  dunkel `#262E44`, der gehobene Nachtton des dunklen Glases), mit einer Haarlinie als Kante.
+  Ecken: der Widget-Radius des Systems ab Android 12, davor 28 dp. Hell und dunkel folgen dem
+  **Handy**, nicht der Einstellung der App: Das Widget steht neben den anderen Widgets des
+  Startbildschirms.
+* **Himmel als Hauch**: Oben liegt ein Verlauf in der Farbe des Wetters, der vor den Schlagzeilen
+  ausläuft: warm bei Sonne, kühlgrau bei Wolken, Nebel und Schnee, blau bei Regen, tiefblau in
+  der Nacht (die Einteilung des App-Himmels, `SkyKind`). Mehr Dekoration hat das Widget nicht.
+* **Wetter**: Wettersymbol (dieselbe Zeichnung wie in der App), Serif-Temperatur, „Ort · Zustand“
+  und die Zeile der zugeklappten Karte. Ist das Wetter älter als 3 Stunden, steht statt des
+  Zustands die Uhrzeit („Berlin · Stand 05:12 Uhr“); nach 12 Stunden steht an seiner Stelle
+  „Wetter nicht mehr aktuell“.
+* **Amtliche Warnung**: nur die stärkste, als eine Zeile unter dem Wetter: ein Warndreieck in der
+  Stufenfarbe, daneben Ereignis und Stufe in Worten („Frost · Wetterwarnung“). Die Farbe trägt
+  die Stufe nie allein.
+* **Schlagzeilen**: Serif, fett, zwei Zeilen und eine dritte, wenn Platz bleibt; darunter die
+  Quelle in der Akzentfarbe der App. Das ist der eine Akzent des Widgets. Haarlinien trennen die
+  Zeilen, die sich die übrige Höhe teilen.
+* **Größen**: Standard 4 × 3, frei ziehbar. Was nicht passt, fällt weg, bevor eine Zeile
+  abgeschnitten wird: zuerst Schlagzeilen von unten, dann die Warnzeile; das Wetter bleibt
+  immer. In zwei Spalten steht die Temperatur über ihren Zeilen, und eine Schlagzeile ist dort
+  mehr wert als die zweite Wetterzeile. Dasselbe gilt für große Schrift: Mit Warnzeile zeigt
+  4 × 3 bei 150 % zwei Schlagzeilen, bei 200 % eine.
+* **Tippen**: Das Wetter öffnet „Heute“, eine Schlagzeile ihren Artikel im Leser. Jede Zeile ist
+  mindestens 48 dp hoch, hat einen Ripple und einen Vorlesetext (Wetter als ein Satz, Schlagzeile
+  mit Quelle).
+* **Leer**: Vor dem ersten Laden stehen zwei ruhige Zeilen in der Mitte, „Noch nichts da“ und
+  „Öffne Matuta einmal. Danach stehen hier das Wetter und deine Meldungen.“ Gibt es Meldungen,
+  aber kein Wetter (oder umgekehrt), steht an der Stelle des fehlenden Teils eine Zeile.
+* **Widget-Auswahl**: eine Vorschau mit Beispieltexten in der Sprache des Handys (ab Android 12
+  das echte Layout in hell und dunkel, davor ein Bild), Name „Wetter und Meldungen“ und ein Satz
+  Beschreibung.
