@@ -550,7 +550,8 @@ private fun RowScope.IssueContent(issue: ListenIssue, voice: String, onFix: () -
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            // The sentence says what to do: on a phone's width it needs its second line.
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
