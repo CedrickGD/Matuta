@@ -263,7 +263,13 @@ private fun VoicePickerBlock(
                 title = strings.voiceAuto,
                 selected = selected == PickerVoice.Auto,
                 onSelect = { onVoice(null) },
-                detail = { DetailText(strings.autoReadsWith(autoName)) },
+                detail = {
+                    DetailText(strings.autoReadsWith(autoName))
+                    // "Nur offline" and the phone has no offline voice of this language: the sample stays silent, and says why.
+                    if (listen.offlineOnly && model.phoneCount == 0 && voices.previewFailed == ListenVoices.AUTO_VOICE) {
+                        DetailText(strings.missingVoiceTitle(model.language), StatusPalette.attention())
+                    }
+                },
                 trailing = { PreviewButton(voices.previewing == ListenVoices.AUTO_VOICE, strings.previewVoice(strings.voiceAuto), strings.previewPlaying) { onPreview(null) } },
             )
             // Only where "Automatisch" has a choice to make, and only the genders some voice has.

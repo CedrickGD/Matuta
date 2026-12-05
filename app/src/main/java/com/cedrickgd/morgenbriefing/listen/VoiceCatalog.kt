@@ -165,7 +165,11 @@ data class VoicePick(
     val chosenMissing: Boolean = false,
 )
 
-/** Which voice reads a language: the chosen one, else one of the preferred gender, else the best offline voice. */
+/**
+ * Which voice reads a language: the chosen one, else one of the preferred gender, else the best
+ * offline voice. With [offlineOnly] ("Nur offline vorlesen") only offline voices can be picked: one
+ * that reads over the network would send the text to the engine's maker.
+ */
 internal object VoiceChoice {
     fun resolve(
         voices: List<VoiceInfo>,
@@ -173,8 +177,9 @@ internal object VoiceChoice {
         chosen: String?,
         preference: VoicePreference,
         preferredCountry: String? = null,
+        offlineOnly: Boolean = false,
     ): VoicePick {
-        val installed = voices.filter { it.language == language && it.installed }
+        val installed = voices.filter { it.language == language && it.installed && (!offlineOnly || it.offline) }
         if (chosen != null) {
             installed.firstOrNull { it.name == chosen }?.let { return VoicePick(it, VoiceSource.CHOSEN) }
         }
@@ -209,6 +214,20 @@ internal object VoiceChoice {
     fun onlineOnly(voices: List<VoiceInfo>, language: String): Boolean {
         val ofLanguage = voices.filter { it.language == language }
         return ofLanguage.isNotEmpty() && ofLanguage.none { it.offline }
+    }
+
+    /**
+     * Reading [language] with [voice] (null: the engine's own pick) would go over the network:
+     * [voice] is not one of the offline voices, or there is none to pick. An engine that lists no
+     * voice of the language is trusted.
+     */
+    fun needsNetwork(voices: List<VoiceInfo>, language: String, voice: String?): Boolean {
+        val ofLanguage = voices.filter { it.language == language }
+        return when {
+            ofLanguage.isEmpty() -> false
+            voice == null -> ofLanguage.none { it.offline }
+            else -> ofLanguage.none { it.name == voice && it.offline }
+        }
     }
 }
 
@@ -252,10 +271,11 @@ internal object VoiceCatalog {
      * The installed voices of [language] as list entries: a voice offered offline and online
      * ("…-local", "…-network") once, as its offline variant; the engine's alias for its default
      * ("de-DE-language") left out when real voices exist; the [preferredCountry] first, then by
-     * country, the best quality first, then by name. Numbered 1… in that order.
+     * country, the best quality first, then by name. Numbered 1… in that order. With [offlineOnly]
+     * only the voices that read without the network.
      */
-    fun entries(voices: List<VoiceInfo>, language: String, preferredCountry: String?): List<VoiceEntry> {
-        val installed = voices.filter { it.language == language && it.installed }
+    fun entries(voices: List<VoiceInfo>, language: String, preferredCountry: String?, offlineOnly: Boolean = false): List<VoiceEntry> {
+        val installed = voices.filter { it.language == language && it.installed && (!offlineOnly || it.offline) }
         val real = installed.filterNot { isAlias(it) }.ifEmpty { installed }
         return real
             .groupBy { identity(it.name) }
@@ -273,14 +293,16 @@ internal object VoiceCatalog {
     }
 
     fun panel(voices: List<VoiceInfo>, language: String, settings: ListenSettings, preferredCountry: String?): VoicePanel {
-        val entries = entries(voices, language, preferredCountry)
+        val entries = entries(voices, language, preferredCountry, settings.offlineOnly)
         val nearby = entries.filter { it.voice.country == preferredCountry }.ifEmpty { entries }
         // A voice an earlier version stored on the phone was never one of the engine's: nothing is missing.
         val chosenName = settings.voiceFor(language)?.takeUnless(RetiredVoices::isRetired)
         val chosen = chosenName?.let { name ->
             entries.firstOrNull { it.voice.name == name } ?: entries.firstOrNull { identity(it.voice.name) == identity(name) }
         }
-        val auto = VoiceChoice.resolve(voices, language, chosen = null, preference = settings.voicePreference, preferredCountry = preferredCountry)
+        val auto = VoiceChoice.resolve(
+            voices, language, chosen = null, preference = settings.voicePreference, preferredCountry = preferredCountry, offlineOnly = settings.offlineOnly,
+        )
         val autoEntry = auto.voice?.let { picked -> entries.firstOrNull { identity(it.voice.name) == identity(picked.name) } }
         return VoicePanel(
             language = language,

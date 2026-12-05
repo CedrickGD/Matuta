@@ -48,6 +48,7 @@ data class VoiceMeans(
  * * A chosen online voice reads while it can be reached; else the phone's own voice reads.
  * * A chosen voice of the phone reads alone.
  * * "Nur offline" ([ListenSettings.offlineOnly]) takes every online voice out, also a chosen one.
+ *   The phone's engine then reads only with a voice that works without the network ([VoiceChoice]).
  * * A voice an earlier version stored on the phone ([RetiredVoices]) counts as nothing chosen.
  */
 internal object VoiceRoutes {

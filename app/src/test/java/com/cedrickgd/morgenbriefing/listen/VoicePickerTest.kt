@@ -67,6 +67,30 @@ class VoicePickerTest {
     }
 
     @Test
+    fun `offline only also hides the phone's voices that read over the network`() {
+        val voices = listOf(
+            VoiceInfo("de-de-x-deb-local", "de", "DE", quality = 400),
+            VoiceInfo("de-de-x-dea-network", "de", "DE", quality = 400, networkRequired = true),
+        )
+        val chosen = ListenSettings().withVoice("de", "de-de-x-dea-network")
+        val open = VoicePicker.build("de", chosen, means(), voices, "DE")
+        assertEquals(listOf("de-de-x-dea-network", "de-de-x-deb-local"), open.phone.map { it.key })
+        assertEquals("de-de-x-dea-network", open.selected.key)
+
+        val offline = VoicePicker.build("de", chosen.copy(offlineOnly = true), means(), voices, "DE")
+        assertEquals(listOf("de-de-x-deb-local"), offline.phone.map { it.key })
+        // Hidden, not gone: "Automatisch" is marked without a warning, and its offline voice reads.
+        assertEquals(PickerVoice.Auto, offline.selected)
+        assertFalse(offline.chosenMissing)
+        assertEquals("de-de-x-deb-local", offline.autoPhone?.key)
+
+        // Only network voices: nothing of the phone is left to choose.
+        val none = VoicePicker.build("de", ListenSettings(offlineOnly = true), means(), voices.drop(1), "DE")
+        assertEquals(0, none.phoneCount)
+        assertTrue(none.empty)
+    }
+
+    @Test
     fun `a chosen voice that is gone is said to be missing and automatic is marked`() {
         val gone = build(settings = ListenSettings().withVoice("de", "de-de-x-gone-local"))
         assertEquals(PickerVoice.Auto, gone.selected)

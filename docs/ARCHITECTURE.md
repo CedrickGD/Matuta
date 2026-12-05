@@ -270,7 +270,11 @@ Zwei Arten, eine Reihenfolge (`VoiceRoutes.plan`, rein): Nichts gewählt („Aut
 **online**, wenn erlaubt und erreichbar, sonst die **Sprachausgabe des Handys**. Eine gewählte
 Online-Stimme liest, solange sie erreichbar ist, sonst übernimmt das Handy; eine gewählte Stimme
 des Handys liest allein. „Nur offline“ (`ListenSettings.offlineOnly`) nimmt jede Online-Stimme
-heraus: dann liest nur das Handy, und kein Text geht an Microsoft. Scheitert die Online-Stimme
+heraus: dann liest nur das Handy, und kein Text geht an Microsoft. Auch die Sprachausgabe des
+Handys liest dann nur mit einer Stimme, die ohne Netz auskommt (`VoiceChoice.resolve` mit
+`offlineOnly`); kennt sie für die Sprache nur Netzstimmen, endet das Vorlesen mit
+`ListenIssue.MISSING_VOICE` („Installieren“), statt den Text an ihren Hersteller zu schicken.
+Scheitert die Online-Stimme
 mitten im Artikel, meldet `SynthSpeaker` Teil und Satzanfang (`onFailed`), und der
 `ListenController` liest dort mit der Sprachausgabe des Handys weiter (`onSynthFailed` →
 `speakFrom`). Muss deren Engine erst starten, merkt sich `pendingOffset` den Satz, und

@@ -82,8 +82,12 @@ internal object VoicePicker {
             choosable.firstOrNull { it.key == wanted }
                 ?: (nearby + elsewhere).firstOrNull { VoiceCatalog.identity(it.entry.voice.name) == VoiceCatalog.identity(wanted) }
         }
-        // An online voice that "Nur offline" hides is not gone: it comes back with the switch.
-        val hidden = settings.offlineOnly && OnlineVoiceCatalog.find(language, OnlineVoiceIds.nameOf(key)) != null
+        // A voice that "Nur offline" hides is not gone: it comes back with the switch. That is every
+        // online voice, and a voice of the phone that reads over the network.
+        val hidden = settings.offlineOnly && key != null && (
+            OnlineVoiceCatalog.find(language, OnlineVoiceIds.nameOf(key)) != null ||
+                phoneVoices.any { it.language == language && it.installed && VoiceCatalog.identity(it.name) == VoiceCatalog.identity(key) }
+            )
         // A voice an earlier version stored on the phone: "Automatisch" takes over quietly.
         val retired = RetiredVoices.isRetired(key)
         val plan = VoiceRoutes.plan(language, settings, means, country)

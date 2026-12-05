@@ -915,10 +915,11 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
      * Sets the engine to the voice for [voiceEdition] and [listen] unless it already is: the
      * language (see [pickLanguage]), then the chosen voice, a voice of the preferred gender, or
      * the best offline voice ([VoiceChoice]); then speed and pitch. False after failing the engine
-     * with [ListenIssue.MISSING_VOICE].
+     * with [ListenIssue.MISSING_VOICE]: no voice for the language, or with "Nur offline" none that
+     * reads without the network.
      */
     private fun ensureVoice(engineTts: TextToSpeech): Boolean {
-        val wanted = AppliedVoice(ListenLanguages.voiceLocales(voiceEdition), listen.voices, listen.voicePreference)
+        val wanted = AppliedVoice(ListenLanguages.voiceLocales(voiceEdition), listen.voices, listen.voicePreference, listen.offlineOnly)
         if (wanted != appliedVoice) {
             val language = pickLanguage(engineTts)
             if (language == null) {
@@ -926,8 +927,16 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
                 failEngine(ListenIssue.MISSING_VOICE)
                 return false
             }
+            val networkOnly = !applyVoiceFor(engineTts, language)
+            // "Nur offline" promises that no text leaves the phone: a network voice of the engine
+            // would send it to the engine's maker, so the reading asks for an offline voice instead.
+            if (networkOnly && listen.offlineOnly) {
+                Log.w(TAG, "Only network voices for ${language.language}, and reading is offline only")
+                failEngine(ListenIssue.MISSING_VOICE)
+                return false
+            }
             engineLocale = language
-            voiceOnlineOnly = !applyVoiceFor(engineTts, language)
+            voiceOnlineOnly = networkOnly
             appliedVoice = wanted
             mutableState.update { it.copy(onlineVoiceOnly = voiceOnlineOnly) }
         }
@@ -945,8 +954,8 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         val infos = voices.map(::voiceInfo)
         val language = VoiceLanguages.language(locale.language)
         val country = if (language == voiceEdition.language) voiceEdition.country else VoiceLanguages.country(locale.country)
-        val pick = VoiceChoice.resolve(infos, language, listen.voiceFor(language), listen.voicePreference, country)
-        if (pick.chosenMissing) Log.i(TAG, "The chosen $language voice is gone; reading with ${pick.source}")
+        val pick = VoiceChoice.resolve(infos, language, listen.voiceFor(language), listen.voicePreference, country, listen.offlineOnly)
+        if (pick.chosenMissing) Log.i(TAG, "The chosen $language voice is gone or not offline; reading with ${pick.source}")
         pick.voice?.let { info -> voices.firstOrNull { it.name == info.name } }?.let { setVoice(engineTts, it) }
         return !VoiceChoice.onlineOnly(infos, language)
     }
@@ -1146,9 +1155,15 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
             return
         }
         val voices = voiceList(engineTts).orEmpty()
+        val infos = voices.map(::voiceInfo)
         val name = request.voice ?: VoiceChoice.resolve(
-            voices.map(::voiceInfo), request.language, chosen = null, preference = listen.voicePreference, preferredCountry = sampleEdition.country,
+            infos, request.language, chosen = null, preference = listen.voicePreference, preferredCountry = sampleEdition.country,
+            offlineOnly = listen.offlineOnly,
         ).voice?.name
+        // "Nur offline": no sample through a voice that reads over the network either.
+        if (listen.offlineOnly && VoiceChoice.needsNetwork(infos, request.language, name)) {
+            return previewFailed(mutableVoices.value.previewing)
+        }
         name?.let { wanted -> voices.firstOrNull { it.name == wanted } }?.let { setVoice(engineTts, it) }
         applyProsody(engineTts, request.rate, request.pitch)
         val text = ListenStrings.of(ListenLanguages.scriptLanguage(uiLanguage, sampleEdition)).sampleSentence
@@ -1261,6 +1276,7 @@ class ListenController(context: Context, private val onPlay: (NewsItem) -> Unit 
         val locales: List<Locale>,
         val chosen: Map<String, String>,
         val preference: VoicePreference,
+        val offlineOnly: Boolean,
     )
 
     private data class PreviewRequest(val language: String, val voice: String?, val rate: Float, val pitch: Float)

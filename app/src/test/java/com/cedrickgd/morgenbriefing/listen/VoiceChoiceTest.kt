@@ -106,4 +106,40 @@ class VoiceChoiceTest {
         // Voices of other languages do not count.
         assertEquals(VoiceSource.ENGINE_DEFAULT, VoiceChoice.resolve(samsung, "de", null, VoicePreference.ANY, "DE").source)
     }
+
+    @Test
+    fun `offline only never picks a voice that reads over the network`() {
+        val mixed = listOf(
+            voice("en-us-x-iol-network", "US", quality = VoiceInfo.QUALITY_VERY_HIGH, network = true),
+            voice("en-us-x-sfg-local", "US"),
+        )
+        // The chosen network voice waits; the offline one reads.
+        val chosen = VoiceChoice.resolve(mixed, "en", "en-us-x-iol-network", VoicePreference.ANY, "US", offlineOnly = true)
+        assertEquals("en-us-x-sfg-local", chosen.voice?.name)
+        assertEquals(VoiceSource.BEST_OFFLINE, chosen.source)
+        // Nor for the preferred gender: the only female voice reads over the network, so the offline male one reads.
+        val gendered = listOf(voice("en-us-x-tpf-network", "US", network = true), voice("en-us-x-iol-local", "US"))
+        assertEquals("en-us-x-tpf-network", VoiceChoice.resolve(gendered, "en", null, VoicePreference.FEMALE, "US").voice?.name)
+        assertEquals("en-us-x-iol-local", VoiceChoice.resolve(gendered, "en", null, VoicePreference.FEMALE, "US", offlineOnly = true).voice?.name)
+        // A chosen offline voice still reads.
+        assertEquals(VoiceSource.CHOSEN, VoiceChoice.resolve(samsung, "en", "en-US-SMTm00", VoicePreference.ANY, "US", offlineOnly = true).source)
+        // Only network voices: nothing to pick, and the reading has to ask for an offline voice.
+        val online = listOf(voice("en-us-x-iob-network", "US", network = true), voice("en-us-x-iog-local", "US", notInstalled = true))
+        assertNull(VoiceChoice.resolve(online, "en", "en-us-x-iob-network", VoicePreference.ANY, "US", offlineOnly = true).voice)
+        assertTrue(VoiceChoice.needsNetwork(online, "en", null))
+    }
+
+    @Test
+    fun `a voice needs the network unless it is one of the offline voices`() {
+        val mixed = listOf(voice("en-us-x-iol-network", "US", network = true), voice("en-us-x-sfg-local", "US"))
+        assertFalse(VoiceChoice.needsNetwork(mixed, "en", "en-us-x-sfg-local"))
+        assertTrue(VoiceChoice.needsNetwork(mixed, "en", "en-us-x-iol-network"))
+        // A voice the engine does not list reads with whatever the engine picks: not known to be offline.
+        assertTrue(VoiceChoice.needsNetwork(mixed, "en", "en-us-x-gone-local"))
+        // The engine's own pick reads offline when there is an offline voice.
+        assertFalse(VoiceChoice.needsNetwork(mixed, "en", null))
+        // An engine that lists no voice of the language is trusted, as for "online only".
+        assertFalse(VoiceChoice.needsNetwork(emptyList(), "en", null))
+        assertFalse(VoiceChoice.needsNetwork(samsung, "de", null))
+    }
 }

@@ -455,7 +455,8 @@ Die Seiten:
    * **„Nur offline vorlesen“** als Schalter mit einer Zeile, die sagt, was gilt: aus = Online-Stimmen
      lesen, ihr Text geht an Microsoft, ohne Internet liest die Stimme des Handys; an = kein Text
      verlässt das Handy, es liest mit seiner eigenen Stimme (die Online-Stimmen verschwinden dann
-     aus der Liste).
+     aus der Liste, ebenso Stimmen des Handys, die nur über das Netz lesen; fehlt für eine Sprache
+     eine Offline-Stimme, bietet der Mini-Player „Installieren“ an, statt vorzulesen).
    * **Tempo** und **Tonhöhe**: Name links, Wert rechts („1,25×“, „Etwas höher“), darunter der
      ruhige Slider, Hörprobe beim Loslassen.
    * **Sprache** (Automatisch · feste Sprache) als Pills mit einer Zeile dazu.
