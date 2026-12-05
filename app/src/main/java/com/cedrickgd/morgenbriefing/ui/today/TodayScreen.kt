@@ -79,6 +79,7 @@ import com.cedrickgd.morgenbriefing.data.model.Topic
 import com.cedrickgd.morgenbriefing.data.model.Topics
 import com.cedrickgd.morgenbriefing.data.model.WeatherCard
 import com.cedrickgd.morgenbriefing.domain.Fmt
+import com.cedrickgd.morgenbriefing.domain.OfficialWarnings
 import com.cedrickgd.morgenbriefing.i18n.FeedStrings
 import com.cedrickgd.morgenbriefing.i18n.LocalAppLanguage
 import com.cedrickgd.morgenbriefing.i18n.commonStrings
@@ -88,7 +89,9 @@ import com.cedrickgd.morgenbriefing.ui.components.GlassSnackbarHost
 import com.cedrickgd.morgenbriefing.ui.components.InfoCard
 import com.cedrickgd.morgenbriefing.ui.components.NoticeBanner
 import com.cedrickgd.morgenbriefing.ui.components.PageFooter
+import com.cedrickgd.morgenbriefing.ui.components.OfficialWarningCards
 import com.cedrickgd.morgenbriefing.ui.components.WarningBanner
+import com.cedrickgd.morgenbriefing.ui.components.rememberBerlinMinute
 import com.cedrickgd.morgenbriefing.ui.components.WeatherCardSkeleton
 import com.cedrickgd.morgenbriefing.ui.components.headerOverlineColor
 import com.cedrickgd.morgenbriefing.perf.Effects
@@ -414,7 +417,15 @@ private fun TodayContent(
     val showImages = prefs?.showImages ?: true
 
     // The feed bar: in the list until it reaches the status bar, then carried by the top glass.
-    val warningsShown = weather != null && WeatherCard.WARNINGS in state.weatherCards && weather.warnings.isNotEmpty()
+    val hintsShown = weather != null && WeatherCard.WARNINGS in state.weatherCards && weather.warnings.isNotEmpty()
+    // The DWD's warnings that stand in this minute; one that ends leaves without a reload.
+    val minute = rememberBerlinMinute()
+    val alerts = weather?.snapshot?.alerts
+    val officialWanted = state.officialWarnings
+    val official by remember(alerts, officialWanted) {
+        derivedStateOf { if (officialWanted) OfficialWarnings.active(alerts, minute.value.toInstant()) else emptyList() }
+    }
+    val warningsShown = hintsShown || official.isNotEmpty()
     val barIndex = if (feed != null) feedBarIndex(warningsShown) else -1
     val tabRowState = rememberLazyListState()
     val parked by remember(listState, statusTopPx, barIndex) {
@@ -709,14 +720,18 @@ private fun TodayContent(
                 }
                 if (warningsShown) {
                     // Warnings matter: visible even while the weather card is collapsed.
+                    // One item for both kinds (see feedBarIndex): what the DWD warns of, then the app's own hints.
                     item(key = "warnings", contentType = "warnings") {
-                        WarningBanner(
-                            warnings = weather.warnings,
+                        Column(
                             modifier = Modifier
                                 .animateItem()
                                 .padding(horizontal = FeedGutter)
                                 .padding(bottom = 12.dp),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OfficialWarningCards(official, fetchedAt = alerts?.fetchedAt.orEmpty(), now = minute.value)
+                            if (hintsShown) WarningBanner(weather.warnings)
+                        }
                     }
                 }
 

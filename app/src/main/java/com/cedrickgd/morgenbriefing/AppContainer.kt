@@ -23,6 +23,8 @@ import com.cedrickgd.morgenbriefing.data.model.Topics
 import com.cedrickgd.morgenbriefing.data.news.MutedWords
 import com.cedrickgd.morgenbriefing.data.news.RssParser
 import com.cedrickgd.morgenbriefing.data.news.TrendingRepository
+import com.cedrickgd.morgenbriefing.data.remote.AirQualityClient
+import com.cedrickgd.morgenbriefing.data.remote.BrightSkyClient
 import com.cedrickgd.morgenbriefing.data.remote.GoogleNewsDecoder
 import com.cedrickgd.morgenbriefing.data.remote.OpenMeteoClient
 import com.cedrickgd.morgenbriefing.data.remote.RssClient
@@ -60,7 +62,18 @@ class AppContainer(context: Context) {
     val weatherStore = WeatherStore(storeDir, json)
     val newsCache = NewsCache(storeDir, json)
     val openMeteo = OpenMeteoClient(http, json)
-    val weather = WeatherRepository(openMeteo, weatherStore)
+
+    /**
+     * Warnings and air quality are extras of the weather: they get a short deadline, so a slow
+     * answer of theirs never holds the forecast back for long.
+     */
+    private val extrasHttp: OkHttpClient = http.newBuilder().callTimeout(8, TimeUnit.SECONDS).build()
+    val weather = WeatherRepository(
+        client = openMeteo,
+        store = weatherStore,
+        alerts = BrightSkyClient(extrasHttp, json),
+        air = AirQualityClient(extrasHttp, json),
+    )
     val rss = RssClient(http, RssParser { Xml.newPullParser() })
 
     /** Google News links → publisher URLs (for the reader); results cached in `store/google-news-links.json`. */

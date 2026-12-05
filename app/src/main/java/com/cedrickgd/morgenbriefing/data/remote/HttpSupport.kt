@@ -16,6 +16,12 @@ import kotlin.coroutines.resumeWithException
 /** User-Agent sent with every request (GitHub rejects requests without one). */
 internal const val USER_AGENT = "DailyBriefing-Android"
 
+/**
+ * A coordinate for services that only need the neighbourhood (warnings, air quality): two
+ * decimals, about a kilometre. Precise enough for a municipality, too coarse to mark a house.
+ */
+internal fun coarseCoordinate(value: Double): String = String.format(Locale.US, "%.2f", value)
+
 /** A fully read HTTP response: status code plus the body as text. */
 internal class HttpText(
     val code: Int,

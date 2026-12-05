@@ -148,6 +148,9 @@ interface SettingsStrings {
     val weatherCardsHint: String
     fun weatherCardTitle(card: WeatherCard): String
     fun weatherCardText(card: WeatherCard): String
+    /** The switch for the DWD's warnings, and what it does while it is [on] or off (who gets what). */
+    val officialWarningsTitle: String
+    fun officialWarningsText(on: Boolean): String
 
     // Look
     val modeOverline: String
@@ -364,6 +367,14 @@ interface SettingsStrings {
             WeatherCard.WARNINGS -> "Glätte, Sturm, Hitze – wenn etwas ansteht"
             WeatherCard.CURVE -> "Die nächsten Stunden zum Wischen und die kommenden Tage"
             WeatherCard.CLOTHING -> "Der Kleidungstipp: auf „Heute“, in der Wetterzeile und in der Morgen-Benachrichtigung"
+        }
+        override val officialWarningsTitle = "Amtliche Warnungen"
+        override fun officialWarningsText(on: Boolean) = if (on) {
+            "Was der Deutsche Wetterdienst für deinen Ort meldet, steht auf „Heute“. Die Warnungen kommen über Bright Sky " +
+                "(brightsky.dev): Der Dienst bekommt dafür die Koordinaten von „Vor der Tür“, auf zwei Nachkommastellen gerundet. " +
+                "Nur für Orte in Deutschland."
+        } else {
+            "Aus: Bright Sky wird nicht abgefragt, und „Heute“ zeigt keine Warnungen des Wetterdienstes."
         }
 
         override val modeOverline = "Modus"
@@ -591,6 +602,13 @@ interface SettingsStrings {
             WeatherCard.WARNINGS -> "Ice, storms, heat – when something's coming"
             WeatherCard.CURVE -> "The next hours to swipe through, and the days ahead"
             WeatherCard.CLOTHING -> "The clothing tip: on “Today”, in the weather line and in the morning notification"
+        }
+        override val officialWarningsTitle = "Official warnings"
+        override fun officialWarningsText(on: Boolean) = if (on) {
+            "What the German weather service (DWD) reports for your place is shown on “Today”. The warnings come through Bright Sky " +
+                "(brightsky.dev), which gets the coordinates of “Outside” for it, rounded to two decimals. Places in Germany only."
+        } else {
+            "Off: Bright Sky is not contacted, and “Today” shows no warnings from the weather service."
         }
 
         override val modeOverline = "Mode"
@@ -823,6 +841,14 @@ interface SettingsStrings {
             WeatherCard.CURVE -> "Les prochaines heures à faire défiler et les jours à venir"
             WeatherCard.CLOTHING -> "Le conseil vestimentaire : sur « Aujourd'hui », dans la ligne météo et dans la notification du matin"
         }
+        override val officialWarningsTitle = "Alertes officielles"
+        override fun officialWarningsText(on: Boolean) = if (on) {
+            "Ce que le service météo allemand (DWD) annonce pour ton lieu s'affiche sur « Aujourd'hui ». Les alertes passent par " +
+                "Bright Sky (brightsky.dev), qui reçoit pour cela les coordonnées de « Dehors », arrondies à deux décimales. " +
+                "Uniquement pour les lieux en Allemagne."
+        } else {
+            "Désactivé : Bright Sky n'est pas contacté et « Aujourd'hui » n'affiche aucune alerte du service météo."
+        }
 
         override val modeOverline = "Mode"
         override fun themeMode(mode: ThemeMode) = when (mode) {
@@ -1054,6 +1080,14 @@ interface SettingsStrings {
             WeatherCard.CURVE -> "Las próximas horas para deslizar y los días que vienen"
             WeatherCard.CLOTHING -> "El consejo de ropa: en «Hoy», en la línea del tiempo y en la notificación de la mañana"
         }
+        override val officialWarningsTitle = "Avisos oficiales"
+        override fun officialWarningsText(on: Boolean) = if (on) {
+            "Lo que el servicio meteorológico alemán (DWD) anuncia para tu lugar aparece en «Hoy». Los avisos llegan a través de " +
+                "Bright Sky (brightsky.dev), que recibe para ello las coordenadas de «Afuera», redondeadas a dos decimales. " +
+                "Solo para lugares de Alemania."
+        } else {
+            "Desactivado: no se consulta Bright Sky y «Hoy» no muestra avisos del servicio meteorológico."
+        }
 
         override val modeOverline = "Modo"
         override fun themeMode(mode: ThemeMode) = when (mode) {
@@ -1284,6 +1318,14 @@ interface SettingsStrings {
             WeatherCard.WARNINGS -> "Ghiaccio, tempesta, caldo – quando qualcosa è in arrivo"
             WeatherCard.CURVE -> "Le prossime ore da scorrere e i giorni in arrivo"
             WeatherCard.CLOTHING -> "Il consiglio su cosa indossare: su «Oggi», nella riga del meteo e nella notifica del mattino"
+        }
+        override val officialWarningsTitle = "Allerte ufficiali"
+        override fun officialWarningsText(on: Boolean) = if (on) {
+            "Ciò che il servizio meteo tedesco (DWD) segnala per il tuo luogo compare su «Oggi». Le allerte arrivano tramite " +
+                "Bright Sky (brightsky.dev), che riceve per questo le coordinate di «Fuori», arrotondate a due decimali. " +
+                "Solo per luoghi in Germania."
+        } else {
+            "Disattivato: Bright Sky non viene contattato e «Oggi» non mostra allerte del servizio meteo."
         }
 
         override val modeOverline = "Modalità"

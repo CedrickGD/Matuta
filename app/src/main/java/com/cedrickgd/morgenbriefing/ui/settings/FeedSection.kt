@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DateRange
@@ -282,10 +283,17 @@ private fun ForwardRow(icon: ImageVector, tint: Color, title: String, summary: S
 
 /**
  * Settings "Orte & Zeitfenster", last card: which blocks the weather card on "Heute" shows
- * besides "Vor der Tür". What a block is opens from its info button.
+ * besides "Vor der Tür", and under the app's own hints the switch for the warnings of the
+ * Deutscher Wetterdienst. What a block is opens from its info button; for the DWD's warnings
+ * that is also where it says who gets the place for them.
  */
 @Composable
-internal fun WeatherCardsCard(settings: AppSettings, onToggle: (WeatherCard, Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun WeatherCardsCard(
+    settings: AppSettings,
+    onToggle: (WeatherCard, Boolean) -> Unit,
+    onOfficialWarnings: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val strings = settingsStrings()
     val colors = MaterialTheme.colorScheme
     GlassCard(modifier = modifier.fillMaxWidth(), contentPadding = SettingsRowsPadding) {
@@ -310,6 +318,15 @@ internal fun WeatherCardsCard(settings: AppSettings, onToggle: (WeatherCard, Boo
                     }
                 },
             )
+            if (card == WeatherCard.WARNINGS) {
+                ToggleRow(
+                    title = strings.officialWarningsTitle,
+                    detail = strings.officialWarningsText(settings.officialWarnings),
+                    checked = settings.officialWarnings,
+                    onCheckedChange = onOfficialWarnings,
+                    leading = { IconTile(Icons.Rounded.Campaign, size = RowTileSize, tint = StatusPalette.attention()) },
+                )
+            }
         }
     }
 }

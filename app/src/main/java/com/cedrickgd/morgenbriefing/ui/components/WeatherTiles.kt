@@ -210,8 +210,8 @@ private val DetailKind.icon: ImageVector
         DetailKind.SUNRISE, DetailKind.SUNSET -> Icons.Rounded.WbTwilight
     }
 
-private val TileGap = 8.dp
-private val TileShape = RoundedCornerShape(16.dp)
+internal val TileGap = 8.dp
+internal val TileShape = RoundedCornerShape(16.dp)
 
 /** Height of a bar gauge's row and of the sun's arc. */
 private val BarRow = 10.dp
@@ -221,7 +221,8 @@ private val ArcRow = 30.dp
  * The readings at home as a grid of quiet tiles, two to a row and all the same size: an icon and
  * what it measures, the value (with a few words beside it where they help), and at the bottom a
  * small graphic of the same reading. An odd last tile takes the whole row. Each tile is one item
- * for a screen reader ("Wind, 13 km/h, Böen 30 km/h").
+ * for a screen reader ("Wind, 13 km/h, Böen 30 km/h"). Under the grid, when the snapshot has
+ * them: air quality and pollen ([AirTiles]).
  */
 @Composable
 fun WeatherDetailTiles(snapshot: WeatherSnapshot, modifier: Modifier = Modifier) {
@@ -245,6 +246,7 @@ fun WeatherDetailTiles(snapshot: WeatherSnapshot, modifier: Modifier = Modifier)
                 }
             }
         }
+        snapshot.air?.let { AirTiles(it) }
     }
 }
 
@@ -337,7 +339,7 @@ private fun TileGaugeView(gauge: TileGauge) {
     )
 }
 
-private val BarThickness = 6.dp
+internal val BarThickness = 6.dp
 
 /** A rounded bar from [from] to [to] (0–1 of the width), centred in the row; never shorter than it is thick. */
 private fun DrawScope.bar(color: Color, from: Float, to: Float) {
@@ -348,15 +350,18 @@ private fun DrawScope.bar(color: Color, from: Float, to: Float) {
     drawRoundRect(color, Offset(start.coerceAtMost(size.width - length), top), Size(length, thickness), CornerRadius(thickness / 2f))
 }
 
-/** The WHO colours of the five UV bands, light and dark. */
-private val UvDark = listOf(Color(0xFF7FD08A), Color(0xFFF2D35B), Color(0xFFFFA45C), Color(0xFFFF7468), Color(0xFFC08BF0))
-private val UvLight = listOf(Color(0xFF2F9A44), Color(0xFFB89400), Color(0xFFD06A12), Color(0xFFC63A2E), Color(0xFF8A44C2))
+/**
+ * The WHO colours of the five UV bands, light and dark: green, yellow, orange, red, violet. The
+ * card's other scales (warning levels, air quality) take their colours from here.
+ */
+internal val ScaleDark = listOf(Color(0xFF7FD08A), Color(0xFFF2D35B), Color(0xFFFFA45C), Color(0xFFFF7468), Color(0xFFC08BF0))
+internal val ScaleLight = listOf(Color(0xFF2F9A44), Color(0xFFB89400), Color(0xFFD06A12), Color(0xFFC63A2E), Color(0xFF8A44C2))
 
 private fun DrawScope.uvScale(fraction: Float, dark: Boolean, halo: Color, marker: Color) {
     val thickness = BarThickness.toPx()
     val top = (size.height - thickness) / 2f
     val gap = 2.dp.toPx()
-    val bands = if (dark) UvDark else UvLight
+    val bands = if (dark) ScaleDark else ScaleLight
     val starts = WeatherGauges.UV_BAND_STARTS.map { (it / WeatherGauges.UV_TOP).toFloat() } + 1f
     for (i in bands.indices) {
         val x0 = starts[i] * size.width + if (i == 0) 0f else gap / 2f

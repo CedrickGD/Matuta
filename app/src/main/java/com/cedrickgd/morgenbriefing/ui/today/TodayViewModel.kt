@@ -92,6 +92,8 @@ data class TodayUiState(
     val weatherFailed: Boolean = false,
     /** Weather blocks the user wants besides the hero. */
     val weatherCards: Set<WeatherCard> = WeatherCard.ALL,
+    /** The DWD's warnings are wanted (`AppSettings.officialWarnings`); false until the settings are known. */
+    val officialWarnings: Boolean = false,
     /** The feed settings; null until the settings are known. */
     val prefs: FeedPrefs? = null,
     /** The feed built from the repository and [prefs]; null until both are known. */
@@ -828,6 +830,14 @@ class TodayViewModel(
                 .catch { e -> Log.w(TAG, "Settings unavailable", e) }
                 .collect { refreshWeather(force = true) }
         }
+        // The switch hides the warnings at once; the reload above then drops them from the snapshot.
+        viewModelScope.launch {
+            container.settings.settings
+                .map { it.officialWarnings }
+                .distinctUntilChanged()
+                .catch { e -> Log.w(TAG, "Settings unavailable", e) }
+                .collect { wanted -> _state.update { it.copy(officialWarnings = wanted) } }
+        }
         viewModelScope.launch {
             var previous: Map<String, List<String>>? = null
             container.settings.settings
@@ -844,10 +854,10 @@ class TodayViewModel(
         }
     }
 
-    /** The settings that change what the weather call returns. */
-    private data class WeatherInputs(val home: Place, val day: Place, val start: Int, val end: Int) {
+    /** The settings that change what the weather call returns, the DWD's warnings ([warnings]) included. */
+    private data class WeatherInputs(val home: Place, val day: Place, val start: Int, val end: Int, val warnings: Boolean) {
         constructor(settings: AppSettings) :
-            this(settings.home, settings.day, settings.dayStartHour, settings.dayEndHour)
+            this(settings.home, settings.day, settings.dayStartHour, settings.dayEndHour, settings.officialWarnings)
     }
 
     companion object {

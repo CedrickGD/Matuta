@@ -14,6 +14,13 @@ data class WeatherSnapshot(
     val fetchedAt: String,
     val home: HomeWeather,
     val day: DayWeather,
+    /**
+     * The official warnings at the home place ([OfficialAlerts]). Null when they were not asked
+     * for (the switch is off), when no answer came, and in snapshots stored before v3.7.
+     */
+    val alerts: OfficialAlerts? = null,
+    /** Air quality and pollen at the home place; null without an answer and in snapshots stored before v3.7. */
+    val air: AirQuality? = null,
 )
 
 /** "Vor der Tür": the place you leave from in the morning (default Bad Düben). */

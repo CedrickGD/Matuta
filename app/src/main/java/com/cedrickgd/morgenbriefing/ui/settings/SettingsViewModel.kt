@@ -360,6 +360,8 @@ class SettingsViewModel(
         it.copy(weatherCards = if (shown) it.weatherCards + card else it.weatherCards - card)
     }
 
+    fun setOfficialWarnings(shown: Boolean) = edit { it.copy(officialWarnings = shown) }
+
     // "Vorlesen": the listen controller watches the settings and applies every change at once.
 
     /** The text-to-speech engine (package); null follows the phone's default engine. */

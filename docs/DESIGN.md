@@ -145,7 +145,19 @@ dem Entwurf, den der Besitzer gewählt hat):
   Serif-Temperatur, „Ort · Zustand“ und **eine** Zeile „min – max · Regen 60 % / trocken ·
   Kleidungstipp“, rechts ein Chevron. Antippen klappt sie weich auf (`animateContentSize`, Chevron
   dreht sich). Auf/zu bleibt über App-Starts erhalten.
-  **Warnungen** stehen immer sichtbar unter der Karte (getönte Glas-Banner), auch zugeklappt.
+  **Warnungen** stehen immer sichtbar unter der Karte, auch zugeklappt: zuerst die **amtlichen
+  Warnungen** des Deutschen Wetterdienstes, darunter die Hinweise der App (getönte Glas-Banner).
+  Eine amtliche Warnung ist eine Glas-Kachel (22 dp), deren Glas einen Hauch der Stufenfarbe
+  trägt: Warnsymbol in der Stufenfarbe, die Zeile „Amtliche Warnung“, das Ereignis als Titel
+  („Frost“ statt „FROST“), eine Vier-Schritt-Anzeige mit „Stufe 2 von 4 · Markantes Wetter“ und
+  die Dauer („ab 18:00 Uhr · bis morgen 10:00 Uhr“, „bis auf Weiteres“). Die Stufe steht immer
+  auch in Worten, nie nur als Farbe; die Farben sind Gelb, Orange, Rot, Violett wie beim DWD und
+  dieselben wie in der UV-Skala. Antippen klappt die Kachel auf (Chevron dreht sich): Haarlinie,
+  der Text des DWD, „Was tun“ mit seiner Empfehlung, zuletzt „Quelle: Deutscher Wetterdienst ·
+  Stand 07:42 Uhr“. Der Text des DWD ist deutsch oder englisch; auf Französisch, Spanisch und
+  Italienisch steht der englische Text mit einem Satz dazu. Stärkste Warnung zuerst; abgelaufene
+  verschwinden zur Minute. Ohne Warnung, außerhalb Deutschlands, mit dem Schalter aus oder mit
+  einer Antwort, die älter als zwölf Stunden ist, steht dort nichts.
   Aufgeklappt folgt die Karte dem Aufbau einer Wetter-App (Vorbild für die Ordnung: Samsung
   Wetter; Glas, Serif und Farben bleiben unsere): Zahlen statt Sätze, ein Block je Frage.
   * **Eine Kante, ein Rhythmus.** Alles steht 16 dp vom Glas (`CardInset`), links wie rechts.
@@ -200,6 +212,15 @@ dem Entwurf, den der Besitzer gewählt hat):
     Untergang über einer Horizontlinie, gestrichelt, wo sie noch hingeht, mit der Sonne als Punkt;
     nachts wartet der Punkt blass am Aufgang. Kachel-Symbole sind Material Rounded. Eine einzelne
     letzte Kachel nimmt die ganze Zeile.
+    Unter dem Raster folgen zwei Kacheln über die ganze Breite, gleiche Fläche und gleicher Kopf:
+    **Luftqualität**: das Wort der Stufe („Gut“ … „Extrem schlecht“), rechts „Europäischer Index
+    35“, die Skala der sechs Stufen mit Markierung (gebaut wie die UV-Skala) und darunter
+    „Schadstoffe in µg/m³“ mit PM2,5, PM10, NO₂ und O₃ als vier Spalten. **Pollen**: die stärkste
+    Belastung des Tages als Wert („Starke Belastung“), darunter je fliegender Art eine Zeile mit
+    Name, Vier-Schritt-Anzeige in der Akzentfarbe und dem Wort der Klasse (schwach, mäßig, stark,
+    sehr stark; Klassen nach MeteoSchweiz auf dem Tagesmittel; Olive ohne Klasse mit ihrer Zahl).
+    Fliegt nichts, steht nur „Kein Pollenflug“, nie eine Reihe Nullen. Was die Daten nicht haben,
+    entfällt: keine Pollen-Kachel außerhalb Europas, keine Luft-Kachel ohne Index und Messwert.
   * **5. Anziehen** (eigener Schalter): die Teile als eine Reihe ruhiger Chips in Akzent-Tönung,
     ohne Überschrift und ohne Satz. Sie bricht nur um, wenn sie muss.
     Zuletzt eine leise Zeile, **„Blöcke ein- und ausblenden“** (48 dp Ziel, Farbe
@@ -437,7 +458,10 @@ Die Seiten:
 2. **Wetter**: zwei Ortskarten nebeneinander (Ort in Serif, Emoji, Temperatur und „vor 12 Min.“
    in einer Zeile; antippen → Ort-Picker), das **Zeitfenster** (Name, „für Leipzig“, „10–18 Uhr“
    in Serif rechts, Slider mit Sonnensymbolen) und die Wetterblöcke von „Heute“ als Schalter mit
-   Symbol (Warnungen, Tagesverlauf, Anziehen). Der Ort-Picker ist ein Glas-Sheet: Suchfeld mit
+   Symbol (Warnungen, Amtliche Warnungen, Tagesverlauf, Anziehen). **Amtliche Warnungen**
+   (Standard an) schaltet die Warnungen des Deutschen Wetterdienstes; hinter dem Info-Knopf
+   steht, dass sie über Bright Sky kommen und der Dienst dafür die gerundeten Koordinaten von
+   „Vor der Tür“ bekommt. Aus heißt: Bright Sky wird nicht abgefragt. Der Ort-Picker ist ein Glas-Sheet: Suchfeld mit
    Live-Ergebnissen (Flagge, Name, Region), „Mein Standort“ als Akzent-Pill, Schnellauswahl großer
    Städte, der aktuelle Ort als Chip. Die aufgeklappte Wetterkarte führt mit „Blöcke ein- und
    ausblenden“ direkt auf diese Seite, zu den Schaltern; zurück geht es wieder zu „Heute“.

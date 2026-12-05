@@ -179,6 +179,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
             weatherCards = this[Keys.WEATHER_CARDS]?.let { raw ->
                 idSet(raw).mapNotNull { name -> WeatherCard.entries.firstOrNull { it.name == name } }.toSet()
             } ?: defaults.weatherCards,
+            officialWarnings = this[Keys.OFFICIAL_WARNINGS] ?: defaults.officialWarnings,
             uiLanguage = AppLanguage.fromCode(this[Keys.UI_LANGUAGE]),
             edition = edition,
             followed = followed,
@@ -270,6 +271,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         this[Keys.READ_IN_APP] = s.readInApp
         this[Keys.NEWS_AGE] = s.newsAge.name
         this[Keys.WEATHER_CARDS] = s.weatherCards.map { it.name }.sorted().joinToString(",")
+        this[Keys.OFFICIAL_WARNINGS] = s.officialWarnings
         val language = s.uiLanguage
         if (language == null) remove(Keys.UI_LANGUAGE) else this[Keys.UI_LANGUAGE] = language.code
         this[Keys.NEWS_EDITION] = s.edition.key
@@ -358,6 +360,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val READ_IN_APP = booleanPreferencesKey("read_in_app")
         val NEWS_AGE = stringPreferencesKey("news_age")
         val WEATHER_CARDS = stringPreferencesKey("weather_cards")
+        val OFFICIAL_WARNINGS = booleanPreferencesKey("official_warnings")
 
         /** The compact weather card of "Heute" is expanded; read and written on its own ([weatherExpanded]). */
         val WEATHER_EXPANDED = booleanPreferencesKey("today_weather_expanded")

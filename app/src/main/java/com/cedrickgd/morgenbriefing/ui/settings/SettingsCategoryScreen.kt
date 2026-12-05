@@ -350,6 +350,7 @@ internal fun SettingsCategoryScreen(
                             feed = feedActions,
                             listen = listenActions,
                             onWeatherCard = viewModel::setWeatherCard,
+                            onOfficialWarnings = viewModel::setOfficialWarnings,
                             onEditPlace = ::openPlacePicker,
                             onDayWindow = viewModel::setDayWindow,
                             update = updateActions,
@@ -550,6 +551,7 @@ private class BlockCallbacks(
     val feed: FeedCardActions,
     val listen: ListenCardActions,
     val onWeatherCard: (WeatherCard, Boolean) -> Unit,
+    val onOfficialWarnings: (Boolean) -> Unit,
     val onEditPlace: (PlaceTarget) -> Unit,
     val onDayWindow: (Int, Int) -> Unit,
     val update: UpdateCardActions,
@@ -656,7 +658,12 @@ private fun SettingsBlock(
                 modifier = modifier,
             )
         }
-        SettingsBlocks.WEATHER_CARDS -> WeatherCardsCard(settings = settings, onToggle = callbacks.onWeatherCard, modifier = modifier)
+        SettingsBlocks.WEATHER_CARDS -> WeatherCardsCard(
+            settings = settings,
+            onToggle = callbacks.onWeatherCard,
+            onOfficialWarnings = callbacks.onOfficialWarnings,
+            modifier = modifier,
+        )
         SettingsBlocks.APP -> AppHeaderCard(installedVersion = content.update.installedVersion, modifier = modifier)
         SettingsBlocks.UPDATE -> UpdateCard(
             state = content.update,

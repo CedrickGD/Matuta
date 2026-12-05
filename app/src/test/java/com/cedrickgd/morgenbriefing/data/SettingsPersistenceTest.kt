@@ -44,6 +44,22 @@ class SettingsPersistenceTest {
     private val repository = SettingsRepository(store)
 
     @Test
+    fun `the DWD's warnings are on for a fresh install and for one from before the switch`() = runBlocking {
+        assertEquals(true, repository.current().officialWarnings)
+        // Version 3.6 stored its settings without the "official_warnings" key.
+        store.edit { prefs -> prefs[booleanPreferencesKey("onboarding_done")] = true }
+        assertEquals(true, repository.current().officialWarnings)
+    }
+
+    @Test
+    fun `switching the DWD's warnings off is kept`() = runBlocking {
+        repository.update { it.copy(officialWarnings = false) }
+
+        assertEquals(false, SettingsRepository(store).current().officialWarnings)
+        assertEquals(false, store.data.first()[booleanPreferencesKey("official_warnings")])
+    }
+
+    @Test
     fun `a fresh install uses automatic effects`() = runBlocking {
         assertEquals(EffectsMode.AUTO, repository.current().effects)
     }

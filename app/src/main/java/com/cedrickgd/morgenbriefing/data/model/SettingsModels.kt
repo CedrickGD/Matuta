@@ -204,6 +204,11 @@ data class AppSettings(
     val newsAge: NewsAge = NewsAge.DAY,
     /** Weather blocks shown on "Heute" besides the hero. */
     val weatherCards: Set<WeatherCard> = WeatherCard.ALL,
+    /**
+     * The official warnings of the Deutscher Wetterdienst on "Heute". They come through Bright
+     * Sky, a third party that gets the home place for it: off means it is never called.
+     */
+    val officialWarnings: Boolean = true,
     /** Interface language; null = follow the phone (see [AppLanguage.resolve]). */
     val uiLanguage: AppLanguage? = null,
     /** The news region (country) and the news language: chosen independently of each other and of [uiLanguage]. */
